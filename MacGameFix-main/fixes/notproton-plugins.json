@@ -1,0 +1,270 @@
+{
+  "schema": 1,
+  "plugins": [
+    {
+      "id": "NOTPROTON_UNREAL_VIDEO",
+      "name": "Unreal video",
+      "version": "1.0.1",
+      "changes": "Also for CrossOver Preview 41428, where each of its patterns matches once.",
+      "worksWith": {
+        "crossover": [
+          "26.3",
+          "27.0.0.41303",
+          "27.0.0.41428"
+        ]
+      },
+      "file": "40-unreal-video.conf",
+      "group": "MacGameFix / Game fixes",
+      "label": "Unreal Engine videos",
+      "description": "Some Unreal Engine 4 and 5 games show a black screen with sound where their videos should be.",
+      "fields": [
+        "patch"
+      ],
+      "rest": [
+        "on = 1",
+        "patch = winegstreamer.dll/x86_64: 31 d2 e8 ?? ?? ?? ?? 48 8b 4c 24 ?? 48 8d 15 ?? ?? ?? ?? ff 15 ?? ?? ?? ?? 85 c0 75=eb | 31 d2 e8 ?? ?? ?? ?? 48 8d 15 ?? ?? ?? ?? 48 8b 4c 24 ?? ff 15 ?? ?? ?? ?? 48 8b ?? ?? 85 c0 89 ?? 48 8b ?? ?? 75=eb | 31 d2 e8 ?? ?? ?? ?? 48 8d 15 ?? ?? ?? ?? 48 8b 4c 24 ?? ff 15 ?? ?? ?? ?? 89 c2 89 ?? 85 d2 48 8b ?? ?? 48 8b ?? ?? 75=eb",
+        "patch = winegstreamer.dll/x86_64: 48 8b 0b 48 8b 01 48 8b 15 ?? ?? ?? ?? 41 b8 01=00 00 00 00 ff 90 a8 00 00 00 85 c0 0f 88 ?? ?? ?? ?? 48 8b 0b 48 8b 01 48 8b 15 ?? ?? ?? ?? 41 b8 01=00 00 00 00 ff 90 a8 00 00 00 | 48 8b ?? ?? 41 b8 01=00 00 00 00 48 8d 15 ?? ?? ?? ?? 48 8b 01 ff 90 a8 00 00 00 85 c0 89 ?? 0f 88 ?? ?? ?? ?? 48 8b ?? ?? 41 b8 01=00 00 00 00 48 8d 15 ?? ?? ?? ?? 48 8b 01 ff 90 a8 00 00 00",
+        "patch = winegstreamer.dll/arm64: 7f=ff 01=07 0a=00 eb=f1 00 01 49 fa ?? ?? ?? 54 ?? ?? ?? 39 ?? ?? ?? 36 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 40 00 80 52 e4 03 00 91 e5 03 1f aa",
+        "patch = winegstreamer.dll/arm64: 22=02 00 80 52 60 01 3f d6 ?? ?? ?? 37 ?? ?? ?? f8 ?? ?? ?? ?? ?? ?? ?? ?? 08 00 40 f9 0b 55 40 f9 ?? ?? ?? f9 00 01 3f d6 ?? ?? ?? ?? ?? ?? ?? ?? 22=02 00 80 52 60 01 3f d6"
+      ]
+    },
+    {
+      "id": "NOTPROTON_D3DMETAL_NODEGUARD",
+      "name": "D3DMetal freeze",
+      "version": "1.0.0",
+      "file": "50-d3dmetal-freeze.conf",
+      "group": "MacGameFix / Graphics",
+      "label": "D3DMetal freeze fix",
+      "description": "Some games freeze on versions of D3DMetal that are older than 4.0 Beta 3. Titles include Town to City, Life is Strange and FATAL FURY: City of the Wolves.",
+      "library": "d3dmetal-freeze.dylib",
+      "fields": [],
+      "rest": [
+        "on = 1",
+        "inject = 1"
+      ]
+    },
+    {
+      "id": "NOTPROTON_D3DMETAL_NOTIFIER",
+      "name": "D3DMetal video crash",
+      "version": "1.0.0",
+      "file": "55-d3dmetal-notifier.conf",
+      "group": "MacGameFix / Graphics",
+      "label": "D3DMetal video crash fix",
+      "description": "Some games crash when a video starts on versions of D3DMetal that are older than 4.0 Beta 3.",
+      "library": "d3dmetal-notifier.dylib",
+      "fields": [],
+      "rest": [
+        "on = 1",
+        "inject = 1"
+      ]
+    },
+    {
+      "id": "NOTPROTON_TCP_NOOPT",
+      "name": "Red Dead Online",
+      "version": "1.0.0",
+      "file": "60-red-dead-online.conf",
+      "group": "MacGameFix / Game fixes",
+      "label": "Red Dead Online",
+      "description": "Red Dead Online can't connect to Rockstar's servers.",
+      "library": "tcp-noopt.dylib",
+      "fields": [
+        "apps"
+      ],
+      "rest": [
+        "on = 1",
+        "inject = 1",
+        "apps = 1174180",
+        "apps = 1404210"
+      ],
+      "improves": [
+        "1174180 Red Dead Online can't connect to Rockstar's servers.",
+        "1404210 Red Dead Online can't connect to Rockstar's servers."
+      ]
+    },
+    {
+      "id": "NOTPROTON_MGF_CONTROLS",
+      "name": "DualSense controllers",
+      "version": "1.0.2",
+      "changes": "The pad's audio outputs carry their class, AudioEndpoint, which Ghost of Tsushima looks for before it plays the haptics (issue 380).",
+      "file": "mgf-controls.conf",
+      "group": "MacGameFix / Controllers",
+      "label": "DualSense controllers",
+      "description": "DualSense haptics and adaptive triggers do not work properly.",
+      "library": "mgf-controls.dylib",
+      "fields": [],
+      "rest": [
+        "on = 1",
+        "inject = 1",
+        "tools = notproton-fex-rosetta*",
+        "tools = notproton-fex-41303",
+        "tools = notproton-fex-41428"
+      ],
+      "companion": {
+        "folder": "controls-fex",
+        "lands": "aarch64-windows/winedevice.exe",
+        "program": "mgf-winedevice-fex.exe",
+        "slot": "Controller drivers",
+        "variant": "mgf-controls-fex",
+        "variantLabel": "DualSense controllers on FEX",
+        "builds": [
+          "27.0.0.41303-fex",
+          "27.0.0.41428-fex"
+        ]
+      }
+    },
+    {
+      "id": "NOTPROTON_MGF_SHADERS",
+      "name": "Shaders kept whole",
+      "version": "1.0.0",
+      "file": "mgf-shaders.conf",
+      "group": "MacGameFix / Performance",
+      "label": "Shader cache",
+      "description": "The game compiles shaders again at every start, which makes it slow to load and stutter.",
+      "library": "mgf-shaders.dylib",
+      "fields": [],
+      "rest": [
+        "on = 1",
+        "inject = 1"
+      ],
+      "improves": [
+        "387290 The game recompiles its shaders each time it is launched.",
+        "1057090 The game stutters.",
+        "4115450 The game recompiles its shaders each time it is launched."
+      ]
+    },
+    {
+      "id": "NOTPROTON_MGF_PIPELINE_CACHE",
+      "name": "Pipeline cache",
+      "version": "1.0.0",
+      "worksWith": {
+        "crossover": [
+          "27.0.0.41303",
+          "27.0.0.41428"
+        ]
+      },
+      "file": "mgf-pipeline-cache.conf",
+      "group": "MacGameFix / Performance",
+      "label": "Pipeline cache",
+      "description": "Games on D3DMetal compile their shaders again at every start once Metal's own shader cache is full; games not on D3DMetal are not helped.",
+      "library": "notproton-rosetta-pipeline-cache.dylib",
+      "fields": [],
+      "rest": [
+        "on = 1",
+        "inject = 1",
+        "tools = notproton-fex-rosetta*",
+        "tools = notproton-preview*"
+      ],
+      "improves": [
+        "4115450 About 40% of the game's shaders are compiled again at every start."
+      ]
+    },
+    {
+      "id": "NOTPROTON_OPUS_VP9",
+      "name": "Video codecs",
+      "version": "1.1.1",
+      "changes": "Also for CrossOver Preview 41428, whose GStreamer 1.28.4 still lacks these decoders.",
+      "worksWith": {
+        "crossover": [
+          "27.0.0.41303",
+          "27.0.0.41428"
+        ]
+      },
+      "file": "45-opus-vp9.conf",
+      "group": "MacGameFix / Game fixes",
+      "label": "Video codecs",
+      "description": "Videos in Opus, VP8, VP9, WMV 7/8/9, VC-1 or WMA (1, 2, Pro, Lossless, Voice) do not play.",
+      "fields": [],
+      "rest": [
+        "env = GST_PLUGIN_PATH=~/Library/Application Support/notproton/plugins/mgf-gstreamer",
+        "tools = notproton-fex*",
+        "tools = notproton-preview*"
+      ],
+      "improves": [
+        "631510 The game's videos do not play.",
+        "3960600 The game's videos do not play."
+      ],
+      "codecs": {
+        "files": [
+          "libgstopus.dylib",
+          "libgstvpx.dylib",
+          "libgstlibav.dylib"
+        ]
+      }
+    },
+    {
+      "id": "NOTPROTON_MGF_AUDIO_RATE",
+      "name": "Audio at any output rate",
+      "version": "1.0.0",
+      "worksWith": {
+        "crossover": [
+          "27.0.0.41428"
+        ]
+      },
+      "file": "mgf-audio-rate.conf",
+      "group": "MacGameFix / Game fixes",
+      "label": "Audio at any output rate",
+      "description": "Game audio crackles when the Mac's sound output does not run at 48 kHz.",
+      "fields": [
+        "variants"
+      ],
+      "rest": [
+        "tools = notproton-fex-rosetta-41428",
+        "tools = notproton-fex-41428",
+        "tools = notproton-preview-41428"
+      ],
+      "improves": [
+        "2420110 The game's audio crackles when the Mac's output is not at 48 kHz.",
+        "1259420 The game's audio crackles when the Mac's output is not at 48 kHz."
+      ],
+      "companion": {
+        "folder": "audio-rate",
+        "lands": "x86_64-unix/winecoreaudio.so",
+        "program": "mgf-winecoreaudio-41428-x86_64.so",
+        "also": [
+          {
+            "lands": "aarch64-unix/winecoreaudio.so",
+            "program": "mgf-winecoreaudio-41428-aarch64.so"
+          }
+        ],
+        "slot": "Audio driver",
+        "variant": "mgf-audio-rate",
+        "variantLabel": "Audio at any output rate",
+        "builds": [
+          "27.0.0.41428",
+          "27.0.0.41428-fex"
+        ]
+      }
+    },
+    {
+      "id": "NOTPROTON_MGF_UTAWARERUMONO",
+      "name": "Utawarerumono",
+      "version": "1.0.0",
+      "worksWith": {
+        "crossover": [
+          "27.0.0.41303",
+          "27.0.0.41428"
+        ]
+      },
+      "file": "mgf-utawarerumono.conf",
+      "group": "MacGameFix / Game fixes",
+      "label": "Utawarerumono",
+      "description": "The game stops at start with a SendMessage() error.",
+      "fields": [
+        "patch",
+        "apps"
+      ],
+      "rest": [
+        "on = 1",
+        "apps = 1149550",
+        "apps = 1151440",
+        "apps = 1151450",
+        "patch = imm32.dll/i386: 81 fb 83 02 00 00 75 ?? bb=31 01=db 00=90 00=90 00=90"
+      ],
+      "neededFor": [
+        "1149550 The game stops at start with a SendMessage() error.",
+        "1151440 The game stops at start with a SendMessage() error.",
+        "1151450 The game stops at start with a SendMessage() error."
+      ]
+    }
+  ]
+}
