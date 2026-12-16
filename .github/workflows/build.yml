@@ -11,12 +11,13 @@ jobs:
       - name: Build DMG
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/build-release.sh 1.0.0
+        run: ./scripts/build-release.sh 1.1.0
       - name: Validate bundle
         run: '"dist/macSteam Tweaked.app/Contents/MacOS/MacSteam" --validate-bundle'
       - uses: actions/upload-artifact@v4
         with:
           name: macSteam-Tweaked-arm64
           path: |
+            dist/*.zip
             dist/*.dmg
             dist/*.sha256

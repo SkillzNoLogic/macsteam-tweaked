@@ -8,6 +8,8 @@
 #include "../core/macho.h"
 #include "../core/reconcile.h"
 #include "../hooks/hooks.h"
+#include "../feats/achiev_cache.h"
+#include "../feats/cloud.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,6 +21,8 @@
 #include <dirent.h>
 #include <mach-o/dyld.h>
 #include <libgen.h>
+#include <spawn.h>
+#include <fcntl.h>
 
 #define STEAMCLIENT_DYLIB   "steamclient.dylib"
 #define WAIT_TIMEOUT_MS     60000   // 60s, bootstrapper may take a while
@@ -82,6 +86,8 @@ static void corrupt_packageinfo_vdf(void) {
 
 
 
+
+/* Steam's installed manifests are KeyValues text: "version" "1792618285". */
 static uint64_t manifest_build_version(const uint8_t *buf, size_t len) {
     static const char key[] = "\"version\"";
     const size_t key_len = sizeof(key) - 1;
@@ -112,6 +118,7 @@ static uint64_t running_steam_build(void) {
     const char *home = sx_resolve_home();
     if (!home) return 0;
 
+    /* Keep this order in sync with MacCrab.detectedVersion(). */
     static const char *manifests[] = {
         "steam_client_signed-2_osx.manifest",
         "steam_client_signed_osx.manifest",
@@ -217,7 +224,7 @@ static int steamclient_already_loaded(void) {
     return 0;
 }
 
-static void arm_late_injection_reconcile(const sx_resolve_result_t *resolved,
+static void setup_library_refresh(const sx_resolve_result_t *resolved,
                                          const sx_config_t *cfg) {
     sx_reconcile_set_addrs(
         sx_resolve_find(resolved, "CSteamEngine::SwitchAppPackageCache__anchor_for_engine_global_ref__inferred"),
@@ -233,7 +240,14 @@ static void arm_late_injection_reconcile(const sx_resolve_result_t *resolved,
 
     sx_reconcile_arm_library_refresh();
 
-    sx_reconcile_arm_after_inject();
+    sx_reconcile_enable_live_reload();
+}
+
+// Retries apps that had no cached schema yet; see feats/achiev_cache.c.
+static void *achiev_watch_worker(void *unused) {
+    (void)unused;
+    sx_achiev_cache_watch(sx_config_current);
+    return NULL;
 }
 
 static void *loader_worker(void *unused) {
@@ -282,6 +296,20 @@ static void *loader_worker(void *unused) {
                cfg.app_count, cfg.pkg_count, cfg.dk_count);
     }
 
+    // The library reads each app's achievement list from the per-account cache
+    // file, which Steam leaves empty for a game it does not own. Fill it in from
+    // the schema that is already on disk before the library UI asks for it.
+    sx_achiev_cache_sync(&cfg);
+
+    // Steam Cloud for unlocked games: report what the store holds, then keep it
+    // up to date while Steam runs.
+    sx_cloud_observe(&cfg);
+    sx_cloud_start();
+
+    pthread_t achiev_thread;
+    if (pthread_create(&achiev_thread, NULL, achiev_watch_worker, NULL) == 0)
+        pthread_detach(achiev_thread);
+
     sx_sigdb_t sigdb = {0};
 
     uint64_t running_build = running_steam_build();
@@ -320,8 +348,9 @@ static void *loader_worker(void *unused) {
     // On late injection GetSubscribedApps already occured
     sx_hooks_apps_force_ready();
 
+    setup_library_refresh(&resolved, &cfg);
     if (late_injection)
-        arm_late_injection_reconcile(&resolved, &cfg);
+        sx_reconcile_arm_after_inject();
 
     sx_resolve_result_free(&resolved);
     sx_sigdb_free(&sigdb);
@@ -343,7 +372,15 @@ static void sx_init(void) {
         }
     }
 
+    // sp.js patch order matters. The Cloud error patcher keys its recovery copy by the hash of
+    // the file it leaves behind, so anything that edits sp.js after it orphans that copy and the
+    // next launch tries to patch an already-patched bundle. The achievements and shared-library
+    // patches are fixed-size edits that are no-ops once applied, so they run first.
+    // scripts/tests/ui_patch_order.py enforces this order.
+    sx_achiev_patch_installed_js();
+    sx_librarysharing_patch_installed_js();
     remove_crash_sentinel();
+    sx_clouderrors_patch_installed_js();
     sx_whatsnew_patch_installed_css();
 
     SX_LOG("macsteam loaded into %s (pid %d)", getprogname(), getpid());

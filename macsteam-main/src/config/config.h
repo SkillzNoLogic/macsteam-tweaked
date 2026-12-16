@@ -5,8 +5,17 @@
 #include <stddef.h>
 #include <stdatomic.h>
 
-#define SX_CONFIG_MAX_DK       256
+// Over 280 apps carry depot keys, so the table has to be roomy: the newest
+// groups are written last, and cutting them off left those games without keys
+// (Steam then reports "content still encrypted" and installs no depots).
+#define SX_CONFIG_MAX_DK       1024
 #define SX_CONFIG_MAX_DEPOTS   64
+
+typedef struct {
+    int app_id;
+    int keep_real_app_id;
+    int startup_app_id, overlay_app_id, input_app_id, stats_app_id;
+} sx_onlinefix_game_t;
 
 typedef struct sx_config {
     int  *app_ids;
@@ -26,6 +35,12 @@ typedef struct sx_config {
     int dk_count;
 
     int hide_whats_new;
+    sx_onlinefix_game_t *onlinefix_games;
+    int onlinefix_count;
+    int hide_cloud_errors;
+    // Play a borrowed family copy as if the account owned it, so the family's
+    // one running copy is not shared with anybody (see feats/family.c).
+    int family_bypass;
 } sx_config_t;
 
 extern _Atomic(sx_config_t *) sx_config_current;

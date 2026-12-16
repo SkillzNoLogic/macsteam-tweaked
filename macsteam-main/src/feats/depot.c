@@ -59,8 +59,14 @@ int sx_depot_inject_key(void *outBuf, uint32_t depot_id) {
         return 0;
 
     char key_hex[65];
-    if (sx_config_get_depot_key_any(g_cfg, (int)depot_id, key_hex, sizeof(key_hex)) != 0)
+    if (sx_config_get_depot_key_any(g_cfg, (int)depot_id, key_hex, sizeof(key_hex)) != 0) {
+        // Steam asks for every depot it installs, including ones it already owns,
+        // so this is only interesting for a game macSteam added: a miss there is
+        // what Steam reports as "content still encrypted".
+        SX_LOG_ONCE_KEY(depot_id,
+                "GetDepotDecryptionKey: NO KEY for depot %u, Steam has to supply it", depot_id);
         return 0;
+    }
 
     uint8_t key_raw[32];
     int decoded = sx_hex_decode(key_hex, key_raw, 32);

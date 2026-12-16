@@ -20,6 +20,8 @@ typedef struct {
     int          kind;
 } sx_hook_def_t;
 
+int  sx_launch_options_install(void);
+
 int  sx_hooks_apps_count(void);
 sx_hook_def_t *sx_hooks_apps_defs(void);
 void sx_hooks_apps_force_ready(void);
@@ -57,9 +59,13 @@ void sx_hooks_ctx_set_helpers(uintptr_t getappid);
 
 void sx_hooks_relaunch_install(void);
 void sx_whatsnew_patch_installed_css(void);
+void sx_achiev_patch_installed_js(void);
+void sx_clouderrors_patch_installed_js(void);
+void sx_librarysharing_patch_installed_js(void);
 
 int sx_hooks_install_all(sx_resolve_result_t *resolved, int *total_out);
 
+int sx_hook_disabled(const char *name);
 int sx_hook_passthrough(const char *name);
 
 #endif // MACSTEAM_HOOKS_HOOKS_H

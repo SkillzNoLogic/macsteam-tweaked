@@ -10,6 +10,8 @@ final class ConfigViewController: NSViewController {
     private var currentSection: Section = .settings
 
     var hideWhatsNewSwitch: NSSwitch!
+    private var cloudErrorsSwitch: NSSwitch!
+    private var familySwitch: NSSwitch!
     private var checkUpdateButton: NSButton?
     private var autoUpdateSwitch: NSSwitch?
     private var updaterSub: AnyCancellable?
@@ -108,12 +110,25 @@ final class ConfigViewController: NSViewController {
         hideWhatsNewSwitch.action = #selector(settingsChanged)
         hideWhatsNewSwitch.setAccessibilityLabel("Hide What's New shelf")
 
+        cloudErrorsSwitch = NSSwitch()
+        cloudErrorsSwitch.state = store.config.hideCloudErrors ? .on : .off
+        cloudErrorsSwitch.target = self
+        cloudErrorsSwitch.action = #selector(compatibilityChanged)
+        familySwitch = NSSwitch()
+        familySwitch.state = store.config.familyBypass ? .on : .off
+        familySwitch.target = self
+        familySwitch.action = #selector(compatibilityChanged)
+
         let togglesCard = SettingsCard(rows: [
             SettingRow(title: "Hide What's New shelf",
                        subtitle: nil,
                        control: hideWhatsNewSwitch),
         ])
 
+        let fixesCard = SettingsCard(rows: [
+            SettingRow(title: "Hide Steam Cloud errors", subtitle: "Applies after restarting Steam", control: cloudErrorsSwitch),
+            SettingRow(title: "Steam Families compatibility", subtitle: "Optional Definitive behavior; off by default", control: familySwitch),
+        ])
         let generalHeader = settingsGroupLabel("General")
 
         // Updates section
@@ -148,7 +163,12 @@ final class ConfigViewController: NSViewController {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] can in self?.checkUpdateButton?.isEnabled = can }
 
-        let stack = NSStackView(views: [generalHeader, togglesCard, updatesHeader, updatesCard])
+        #if MACSTEAM_INTEGRATED
+        let stack = NSStackView(views: [generalHeader, togglesCard, fixesCard])
+        #else
+        let stack = NSStackView(views: [generalHeader, togglesCard, fixesCard, updatesHeader, updatesCard])
+        #endif
+        fixesCard.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 6
@@ -175,6 +195,15 @@ final class ConfigViewController: NSViewController {
             wantWidth,
         ])
         return root
+    }
+
+    @objc private func compatibilityChanged() {
+        persisting {
+            try store.mutate {
+                $0.hideCloudErrors = cloudErrorsSwitch.state == .on
+                $0.familyBypass = familySwitch.state == .on
+            }
+        }
     }
 
     @objc private func settingsChanged() {

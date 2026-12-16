@@ -6,11 +6,11 @@ MIN_VER  := 15.0
 CFLAGS   := -arch $(ARCH) -mmacosx-version-min=$(MIN_VER) \
             -std=c17 -O2 -Wall -Wextra -Wno-unused-parameter \
             -fPIC -MMD -MP \
-            -Isrc -Ivendor -Ivendor/dobby/include
+            -Isrc -Ivendor -Ivendor/dobby/include -Iout
 LDFLAGS  := -arch $(ARCH) -mmacosx-version-min=$(MIN_VER) \
             -dynamiclib -install_name @rpath/macsteam.dylib
 
-FRAMEWORKS := -framework CoreFoundation -framework CFNetwork
+FRAMEWORKS := -framework CoreFoundation -framework CFNetwork -framework JavaScriptCore -lz
 
 DOBBY_REV := 5dfc8546954ce3b3198132ab13fddb89ee92cdd7
 DOBBY_DIR := build
@@ -29,8 +29,13 @@ SRCS := src/core/loader.c \
         src/core/session.c \
         src/core/stats_cache.c \
         src/feats/apps.c \
+        src/feats/family.c \
+        src/feats/achiev_cache.c \
+        src/feats/cloud.c \
         src/feats/dlc.c \
         src/feats/package.c \
+        src/feats/launch_options.c \
+        src/feats/launch_options_match.c \
         src/feats/license.c \
         src/feats/schema_owners.c \
         src/feats/depot.c \
@@ -39,6 +44,13 @@ SRCS := src/core/loader.c \
         src/util/file.c \
         src/util/hex.c \
         src/config/config.c \
+        src/onlinefix/onlinefix.c \
+        src/onlinefix/session.c \
+        src/onlinefix/config.c \
+        src/onlinefix/patch/universal/identity.c \
+        src/onlinefix/patch/universal/input.c \
+        src/onlinefix/patch/universal/overlay.c \
+        src/onlinefix/patch/universal/stats.c \
         src/resolver/aob.c \
         src/resolver/anchor.c \
         src/resolver/sigdb.c \
@@ -54,6 +66,9 @@ SRCS := src/core/loader.c \
         src/hooks/hook_stats.c \
         src/hooks/hook_ticket.c \
         src/hooks/hook_whatsnew.c \
+        src/hooks/hook_clouderrors.c \
+        src/hooks/hook_librarysharing.c \
+        src/hooks/hook_achievui.c \
         vendor/cJSON.c
 
 OUT_DIR  := out
@@ -81,6 +96,13 @@ $(TARGET): $(ARM64_DYLIB) $(X86_STUB)
 	lipo -create $^ -output $@
 	codesign -fs - $@
 	@echo "==> Built: $@"
+
+$(OBJS): | $(DOBBY_STAMP)
+$(OUT_DIR)/src/hooks/hook_clouderrors.o: $(OUT_DIR)/cloud_errors_js.inc
+
+$(OUT_DIR)/cloud_errors_js.inc: src/hooks/cloud_errors.js
+	@mkdir -p $(dir $@)
+	xxd -i < $< > $@
 
 $(OUT_DIR)/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -127,8 +149,36 @@ $(ANCHOR_PROBE_BIN): $(ANCHOR_PROBE_SRC) src/resolver/anchor.c src/core/macho.c 
 	$(CC) -std=c17 -Wall -Wextra -Isrc -o $@ $(ANCHOR_PROBE_SRC) src/util/log.c src/util/file.c
 	@echo "==> Built probe: $@"
 
-test:
-	@if [ ! -d macsteam-app/Tests ]; then echo "==> No local tests, skipping."; exit 0; fi; \
+.PHONY: test-license
+test-license: $(OUT_DIR)/tests/license_probe
+	@$(OUT_DIR)/tests/license_probe
+
+$(OUT_DIR)/tests/license_probe: tests/license_probe.c src/feats/license.c src/feats/license.h src/config/config.h src/constants.h src/steam_types.h
+	@mkdir -p $(dir $@)
+	$(CC) -std=c17 -Wall -Wextra -Isrc -o $@ tests/license_probe.c src/feats/license.c
+
+# The bypass reads the setting out of the live config, so the probe links it too.
+FAMILY_CFG := src/config/config.c
+FAMILY_PROBE := $(OUT_DIR)/tests/family_probe
+
+test-family: $(FAMILY_PROBE)
+	@$(FAMILY_PROBE)
+
+$(FAMILY_PROBE): tests/family_probe.c src/feats/family.c src/feats/family.h src/util/file.c src/util/log.c src/steam_types.h src/config/config.h
+	@mkdir -p $(dir $@)
+	$(CC) -std=c17 -Wall -Wextra -Isrc -o $@ tests/family_probe.c src/feats/family.c src/util/file.c src/util/log.c $(FAMILY_CFG)
+
+LAUNCH_OPTIONS_PROBE := $(OUT_DIR)/tests/launch_options_probe
+
+test-launch-options: $(LAUNCH_OPTIONS_PROBE)
+	@$(LAUNCH_OPTIONS_PROBE)
+
+$(LAUNCH_OPTIONS_PROBE): tests/launch_options_probe.c src/feats/launch_options_match.c src/feats/launch_options_match.h
+	@mkdir -p $(dir $@)
+	$(CC) -std=c17 -Wall -Wextra -Isrc -o $@ tests/launch_options_probe.c src/feats/launch_options_match.c
+
+test: test-onlinefix test-manifest test-license test-family test-launch-options
+	@if [ ! -d macsteam-app/Tests ]; then echo "==> No existing app tests, skipping app test suite."; exit 0; fi; \
 	 $(MAKE) $(PROBE_BIN) $(STATS_PROBE_BIN) $(AOB_PROBE_BIN) $(ANCHOR_PROBE_BIN); \
 	 echo "==> Running C stats-resolver probe..."; \
 	 $(STATS_PROBE_BIN); \
@@ -169,3 +219,27 @@ dobby:
 		$(MAKE) -C "$(DOBBY_DIR)" -j$$(sysctl -n hw.ncpu); \
 		echo "$(DOBBY_REV)" > "$(DOBBY_STAMP)"; \
 	fi
+
+ONLINEFIX_PROBE := $(OUT_DIR)/tests/onlinefix_probe
+ONLINEFIX_SRCS := src/onlinefix/session.c src/onlinefix/config.c $(wildcard src/onlinefix/patch/universal/*.c)
+$(ONLINEFIX_PROBE): tests/onlinefix_probe.c src/onlinefix/onlinefix.c $(ONLINEFIX_SRCS) src/config/config.c src/util/log.c src/util/file.c $(wildcard src/onlinefix/*.h src/onlinefix/patch/*.h) | $(DOBBY_STAMP)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -o $@ tests/onlinefix_probe.c $(ONLINEFIX_SRCS) src/config/config.c src/util/log.c src/util/file.c
+
+.PHONY: test-onlinefix
+$(OUT_DIR)/tests/onlinefix_config: tests/onlinefix_config.swift macsteam-app/Sources/MacsteamApp/MacsteamConfig.swift
+	@mkdir -p $(dir $@)
+	xcrun swiftc $^ -o $@
+
+test-onlinefix: $(ONLINEFIX_PROBE) $(OUT_DIR)/tests/onlinefix_config
+	$(OUT_DIR)/tests/onlinefix_config $(OUT_DIR)/tests/onlinefix-config.yaml
+	$(ONLINEFIX_PROBE) $(OUT_DIR)/tests/onlinefix-config.yaml
+
+MANIFEST_PROBE := $(OUT_DIR)/tests/manifest_probe
+$(MANIFEST_PROBE): tests/manifest_probe.c src/hooks/hook_manifest.c src/config/config.c src/util/log.c src/util/file.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -o $@ tests/manifest_probe.c src/config/config.c src/util/log.c src/util/file.c $(FRAMEWORKS)
+
+.PHONY: test-manifest
+test-manifest: $(MANIFEST_PROBE)
+	$(MANIFEST_PROBE)

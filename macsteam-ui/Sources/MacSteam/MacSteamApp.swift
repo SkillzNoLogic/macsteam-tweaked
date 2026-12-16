@@ -14,6 +14,11 @@ struct MacSteamApp: App {
         .defaultSize(width: 1120, height: 760)
         .windowResizability(.contentMinSize)
         .windowToolbarStyle(.unified)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { AppUpdater.shared.check() }
+            }
+        }
     }
 }
 
@@ -23,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MacGameFixIntegration.shouldTerminate(sender)
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppUpdater.shared.start()
         NotProtonIntegration.start()
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()

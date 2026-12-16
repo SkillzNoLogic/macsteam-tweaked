@@ -1,5 +1,6 @@
 // Hook registration and installation
 #include "hooks.h"
+#include "../onlinefix/install.h"
 #include "../util/log.h"
 #include <string.h>
 #include <stdlib.h>
@@ -23,7 +24,7 @@ static int name_in_env_list(const char *env, const char *name) {
     return 0;
 }
 
-static int hook_is_disabled(const char *name) {
+int sx_hook_disabled(const char *name) {
     return name_in_env_list("MACSTEAM_DISABLE", name);
 }
 
@@ -79,7 +80,7 @@ int sx_hooks_install_all(sx_resolve_result_t *resolved, int *total_out) {
             sx_hook_def_t *hk = &defs[i];
             total++;
 
-            if (hook_is_disabled(hk->name)) {
+            if (sx_hook_disabled(hk->name)) {
                 SX_WARN("[%s] %s: DISABLED via MACSTEAM_DISABLE", mod->module_name, hk->name);
                 continue;
             }
@@ -112,6 +113,16 @@ int sx_hooks_install_all(sx_resolve_result_t *resolved, int *total_out) {
             }
         }
     }
+
+    // OnlineFix's AppID 480 routing lives here, installed with the rest of the
+    // hooks: as a separate injected dylib its SpawnProcess hook was installed
+    // after Steam had already taken the address and never fired, so nothing was
+    // routed and every game launched as itself.
+    of_install_resolved(resolved);
+
+    // Launch options that begin with NAME=value never reach the game as Linux Steam
+    // runs them: this is the shell macOS Steam does not have.
+    sx_launch_options_install();
 
     sx_hooks_relaunch_install();
 

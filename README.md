@@ -12,12 +12,20 @@ Requires **Apple silicon and macOS 26+**. See [installation instructions](docs/I
 
 Views use existing component implementations in process. Unimplemented prototype Store, OnlineFix and Cloud Saves pages are excluded from release navigation.
 
+## Updates and compatibility fixes
+
+Version 1.1.0 adds Sparkle update checks under Updates and the app menu, using this repository's appcast and an Ed25519 key. Install 1.1.0 manually once to enable future in-app updates; 1.0.0 did not include an updater. Updates are checked automatically, with installation presented to the user.
+
+Install CrossOver downloads an official CodeWeavers trial archive, verifies its signature and Gatekeeper assessment, and installs into a chosen folder without overwriting an existing app. Activate normally with CodeWeavers. NotProton setup remains under Status.
+
+Achievements refreshes cached schema lists using Falhoo's Definitive method. Install/reinstall the updated dylib and restart Steam to apply achievement, ticket, manifest, launch-option and library UI fixes. Optional cloud-error and Families compatibility switches are in macSteam Settings.
+
 ## Build
 
 Install Xcode with Swift 6.2 or later, CMake, Git and authenticated GitHub CLI. Run:
 
 ```sh
-./scripts/build-release.sh 1.0.0
+./scripts/build-release.sh 1.1.0
 ```
 
 This verifies pinned upstream runtime archives, builds the macSteam dylib and unified app, signs ad hoc, and creates a drag-to-Applications DMG plus SHA-256 checksum in dist/. Developer ID signing and notarization are not configured.
@@ -29,3 +37,9 @@ swift build --package-path macsteam-ui -c release
 ```
 
 The root Package.swift exposes isolated component modules through Integration.swift adapters; macsteam-ui remains the executable. Component versions are independent of the combined app version. Keep upstream license notices when redistributing.
+
+## Publishing updates
+
+The Sparkle signing key is stored in the maintainer's macOS Keychain under account macsteam-tweaked. Never commit or upload the private key. After building, run python3 scripts/publish-appcast.py 1.1.0 --tag v1.1.0-preview.1.
+
+Publish both the DMG and update ZIP to that tag, then push appcast.xml. The script signs and verifies the archive before writing the feed. Subsequent releases must use the same key and a higher version. Unsigned CI builds are artifacts only, not update-feed publications.

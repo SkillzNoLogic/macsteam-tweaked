@@ -8,9 +8,16 @@
 #include <string.h>
 #include <time.h>
 
+// The legacy store.steampowered.com/appreviews?json=1 endpoint now answers with a
+// redirect to the store home page, so every fetch came back as HTML, no owner was
+// ever found, and no game ever got an achievement schema. The reviews are still
+// public through IUserReviewsService/GetAppReviews, which returns the same
+// "steamid":"<digits>" fields this scanner looks for.
 #define REVIEWS_URL_FMT \
-    "https://store.steampowered.com/appreviews/%d" \
-    "?json=1&filter=recent&language=all&purchase_type=all&num_per_page=%d"
+    "https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/" \
+    "?appid=%d&num_per_page=%d&filter=1" \
+    "&languages%%5B0%%5D=all&day_range=0&review_type=0&purchase_type=1" \
+    "&filter_offtopic_activity=false&use_review_quality=false"
 
 #define REVIEWS_BUF_SIZE (128 * 1024)
 
@@ -58,7 +65,7 @@ static char *fetch_reviews_json(int appId, int count) {
     if (!req) return NULL;
 
     CFHTTPMessageSetHeaderFieldValue(req, CFSTR("User-Agent"),
-                                     CFSTR("OpenSteamTool/1.0"));
+                                     CFSTR("macsteam"));
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -125,6 +132,16 @@ static char *fetch_reviews_json(int appId, int count) {
 
     if (total <= 0) { free(buf); return NULL; }
     buf[total] = '\0';
+
+    // Anything that is not the review JSON (a redirect, an error page) must not
+    // be scanned for ids: it would hand out ids that own nothing.
+    if (!strstr(buf, "\"reviews\"")) {
+        SX_WARN("[schema_owners] app %d: reviews endpoint returned no review list",
+                appId);
+        free(buf);
+        return NULL;
+    }
+
     return buf;
 }
 

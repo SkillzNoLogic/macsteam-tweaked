@@ -1,13 +1,21 @@
 // Ticket trickery
 #include "hooks.h"
 #include "../feats/ticket.h"
+#include "../onlinefix/onlinefix.h"
+#include "../config/config.h"
+#include <mach/mach.h>
+#include <mach/mach_vm.h>
 #include "../util/log.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define METHOD_HASH_EXTENDED_DATA 0xC7E71244u
+#define METHOD_HASH_EXTENDED_DATA 0xC7E71245u
+#define METHOD_HASH_UPDATE_TICKET 0xCEDD4F18u
+#define UPDATE_TICKET_FENCE_DELTA 0x003DC67Au
+#define SPACEWAR_APPID     480
+#define TICKET_REFRESH_SOURCE_APPID 7u
 
 static void *orig_ServerDispatch = NULL;
 
@@ -33,12 +41,41 @@ static uint32_t peek_method_hash(void *reqReader) {
     return *(uint32_t *)((uint8_t *)data + cur);
 }
 
-static void reader_save_cursor(void *reqReader, int32_t *out) {
-    *out = *(int32_t *)((uint8_t *)reqReader + 16);
-}
+// Audited in ARM64 Steam 1792618285 at 0x812cc4: appid:u32,
+// request_new:bool, fence:u32; the reply remains the native bool response.
+static uint8_t *managed_ticket_update_argument(void *reader) {
+    if (!reader || sx_hook_passthrough("TicketForge")) return NULL;
+    uint8_t *object = reader;
+    uint8_t *data = *(uint8_t **)object;
+    int32_t current = *(int32_t *)(object + 16);
+    int32_t end = *(int32_t *)(object + 24);
+    if (!data || current < 0 || end < current || end - current < 13) return NULL;
+    uint8_t *payload = data + current;
+    uint32_t method, appid, fence;
+    memcpy(&method, payload, 4);
+    memcpy(&appid, payload + 4, 4);
+    memcpy(&fence, payload + 9, 4);
+    if (method != METHOD_HASH_UPDATE_TICKET || payload[8] > 1 ||
+        fence != METHOD_HASH_UPDATE_TICKET + UPDATE_TICKET_FENCE_DELTA ||
+        appid == TICKET_REFRESH_SOURCE_APPID) return NULL;
+    sx_config_t *cfg = sx_config_current;
+    if (!cfg || !sx_config_has_app(cfg, (int)appid)) return NULL;
 
-static void reader_restore_cursor(void *reqReader, int32_t saved) {
-    *(int32_t *)((uint8_t *)reqReader + 16) = saved;
+    // IPC input can be borrowed read-only memory. Preserve native handling in
+    // that case; never change VM protections or copy a private CUtlBuffer layout.
+    mach_vm_address_t region = (mach_vm_address_t)(uintptr_t)(payload + 4);
+    mach_vm_size_t length = 0;
+    vm_region_basic_info_data_64_t info;
+    mach_msg_type_number_t count = VM_REGION_BASIC_INFO_COUNT_64;
+    mach_port_t object_name = MACH_PORT_NULL;
+    kern_return_t status = mach_vm_region(mach_task_self(), &region, &length,
+        VM_REGION_BASIC_INFO_64, (vm_region_info_t)&info, &count, &object_name);
+    if (object_name != MACH_PORT_NULL) mach_port_deallocate(mach_task_self(), object_name);
+    uintptr_t address = (uintptr_t)(payload + 4);
+    if (status != KERN_SUCCESS || !(info.protection & VM_PROT_WRITE) ||
+        address < region || address - region > length ||
+        length - (address - region) < sizeof(uint32_t)) return NULL;
+    return payload + 4;
 }
 
 static int64_t hook_ServerDispatch(void *server_this, void *reqReader,
@@ -49,11 +86,33 @@ static int64_t hook_ServerDispatch(void *server_this, void *reqReader,
         return orig(server_this, reqReader, respWriter, a4);
 
     uint32_t hash = peek_method_hash(reqReader);
+    if (hash == METHOD_HASH_UPDATE_TICKET) {
+        uint8_t *argument = managed_ticket_update_argument(reqReader);
+        if (argument) {
+            uint32_t appid;
+            memcpy(&appid, argument, 4);
+            uint32_t source = sx_ticket_source_app();
+            // The Photon app an OnlineFix copy connects to is registered against
+            // Spacewar (480), and every account can be issued a ticket for it. A ticket
+            // for this client's own numbered source is signed, then refused: Photon's
+            // Steam check names the app, and Steam will not vouch for another one's
+            // ticket. The session is no help here — this runs in the client process,
+            // which never saw the game's command line — so the source is fixed.
+            // Only while OnlineFix is actually running in this client: a Steam-auth
+            // game that keeps its real AppID has no fix loaded and wants its own.
+            if (of_ready) source = SPACEWAR_APPID;
+            // The extended getter uses this same cached source ticket.
+            // Refresh that same real ticket using Steam's own cache/expiry and
+            // network logic, instead of waiting for a ticket we never consume.
+            memcpy(argument, &source, 4);
+            int64_t result = orig(server_this, reqReader, respWriter, a4);
+            memcpy(argument, &appid, 4);
+            SX_LOG("[ticket] checked native source %u for app %u", source, appid);
+            return result;
+        }
+    }
     if (hash != METHOD_HASH_EXTENDED_DATA)
         return orig(server_this, reqReader, respWriter, a4);
-
-    int32_t saved_cursor;
-    reader_save_cursor(reqReader, &saved_cursor);
 
     uint32_t consumed_hash;
     g_get_bytes(reqReader, &consumed_hash, 4);
@@ -61,8 +120,7 @@ static int64_t hook_ServerDispatch(void *server_this, void *reqReader,
     if (sx_ticket_serve_extended(server_this, reqReader, respWriter))
         return 0;
 
-    reader_restore_cursor(reqReader, saved_cursor);
-    return orig(server_this, reqReader, respWriter, a4);
+    return 0;
 }
 
 static void *orig_FindAppOwnershipTicket = NULL;
@@ -81,7 +139,7 @@ static fn_buf_put    g_buf_put    = NULL;
 
 #define TICKET_STORE_MODE      6
 #define TICKET_STORE_CAP       0x800
-#define TICKET_SOURCE_APPID    480
+#define TICKET_SOURCE_APPID    7
 
 void sx_hooks_ticket_set_source_helpers(uintptr_t buf_ctor,
                                         uintptr_t ensure_capacity,
@@ -92,6 +150,10 @@ void sx_hooks_ticket_set_source_helpers(uintptr_t buf_ctor,
     g_buf_put    = (fn_buf_put)put_bytes;
     g_store_read = (fn_store_read)store_read;
 }
+
+// Ticket-source auto-discovery via ReadOwnershipStoreEntry was removed:
+ // calls from ownership/subscription hooks crash Steam 1792618285.
+ // Keep the fixed app-7 source until a verified safe discovery API exists.
 
 static int64_t hook_FindAppOwnershipTicket(void *cuser, uint32_t appid,
                                            int fetch) {
@@ -109,11 +171,11 @@ static int64_t hook_FindAppOwnershipTicket(void *cuser, uint32_t appid,
     uint32_t len = TICKET_STORE_CAP;
 
     if (!g_store_read(cuser, TICKET_STORE_MODE, name, store_data, &len)) {
-        SX_LOG_ONCE("[ticket] app-480 store entry missing (client never cached it)");
+        SX_LOG_ONCE("[ticket] app-7 store entry missing (client never cached it)");
         return orig(cuser, appid, fetch);
     }
     if (len < 48 || len > TICKET_STORE_CAP) {
-        SX_WARN("[ticket] app-480 store entry abnormal (len=%u)", len);
+        SX_WARN("[ticket] app-7 store entry abnormal (len=%u)", len);
         return orig(cuser, appid, fetch);
     }
 
@@ -125,7 +187,7 @@ static int64_t hook_FindAppOwnershipTicket(void *cuser, uint32_t appid,
     g_buf_ensure(buf, len);
     g_buf_put(buf, store_data, (int)len);
 
-    SX_LOG("[ticket] app-480 restored from store for lookup (len=%u)", len);
+    SX_LOG("[ticket] app-7 restored from store for lookup (len=%u)", len);
     return (int64_t)buf;
 }
 

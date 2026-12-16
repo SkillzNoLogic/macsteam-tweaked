@@ -18,3 +18,8 @@ xcuserdata/
 *.xcuserstate
 DerivedData/
 release/
+
+!tests/
+!tests/**
+!scripts/tests/
+!scripts/tests/**

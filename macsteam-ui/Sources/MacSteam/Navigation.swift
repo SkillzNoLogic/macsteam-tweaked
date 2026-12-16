@@ -8,7 +8,7 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
     case store, fixes, importApps, apps
     case myGames, addGames
     case install, repairSteam, settings, cloudSaves
-    case status, prefixes, prefixBackups, plugins
+    case status, prefixes, prefixBackups, plugins, crossOverInstall, updates, achievements
     case gameFixes, improvements, recomp, controllers, gameReport, gameFixSettings
 
     var id: Self { self }
@@ -30,6 +30,9 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
         case .prefixBackups: "Prefix Backups"
 
         case .plugins: "Plugins"
+        case .crossOverInstall: "Install CrossOver"
+        case .updates: "Updates"
+        case .achievements: "Achievements"
         case .gameFixes: "Games"
         case .improvements: "Improvements"
         case .recomp: "Recomp"
@@ -56,6 +59,9 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
         case .prefixBackups: .pink
 
         case .plugins: .purple
+        case .crossOverInstall: .orange
+        case .updates: .blue
+        case .achievements: .yellow
         case .gameFixes: .red
         case .improvements: .orange
         case .recomp: .green
@@ -82,6 +88,9 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
         case .prefixBackups: "externaldrive.badge.timemachine"
 
         case .plugins: "puzzlepiece.extension"
+        case .crossOverInstall: "shippingbox"
+        case .updates: "arrow.down.circle"
+        case .achievements: "trophy"
         case .gameFixes: "bandage"
         case .improvements: "slider.horizontal.3"
         case .recomp: "hammer"
@@ -105,8 +114,8 @@ enum SidebarSection: String, CaseIterable, Identifiable {
         switch self {
         case .library: [.importApps, .apps]
         case .onlineFix: []
-        case .macSteam: [.install, .repairSteam, .settings]
-        case .notProton: [.status, .prefixes, .prefixBackups, .plugins]
+        case .macSteam: [.install, .repairSteam, .settings, .achievements, .updates]
+        case .notProton: [.crossOverInstall, .status, .prefixes, .prefixBackups, .plugins]
         case .macGameFix: [.gameFixes, .improvements, .recomp, .controllers, .gameReport, .gameFixSettings]
         }
     }
@@ -237,6 +246,9 @@ private struct PageRouter: View {
         case .prefixes: NotProtonPanel(page: .prefixes)
         case .prefixBackups: NotProtonPanel(page: .backups)
         case .plugins: NotProtonPanel(page: .plugins)
+        case .crossOverInstall: CrossOverInstallView()
+        case .updates: UpdateSettingsView()
+        case .achievements: MacSteamAchievementsPanel()
         case .gameFixes: MacGameFixPanel(page: .games)
         case .improvements: MacGameFixPanel(page: .improvements)
         case .recomp: MacGameFixPanel(page: .recomp)

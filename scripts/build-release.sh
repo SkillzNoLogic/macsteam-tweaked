@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.1.0}"
 CACHE="$PWD/.cache/upstream"
 mkdir -p "$CACHE" dist
 fetch() {
@@ -29,7 +29,7 @@ ditto "$FW" "$APP/Contents/Frameworks/Sparkle.framework"
 install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/MacSteam"
 ditto "$CACHE/macgamefix/MacGameFix.app/Contents/Resources" "$APP/Contents/Resources"
 cp macsteam-main/out/macsteam.dylib "$APP/Contents/Resources/"
-printf '0.8.3' > "$APP/Contents/Resources/macsteam.dylib.version"
+printf '0.9.0-tweaked' > "$APP/Contents/Resources/macsteam.dylib.version"
 ditto macsteam-main/signatures "$APP/Contents/Resources/signatures"
 cp macsteam-main/macsteam-app/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 mkdir -p "$APP/Contents/Resources/Licenses"
@@ -42,10 +42,12 @@ import plistlib,sys
 from pathlib import Path
 app,version=sys.argv[1:]
 info=dict(CFBundleName='macSteam Tweaked',CFBundleDisplayName='macSteam Tweaked',CFBundleIdentifier='io.github.skillznologic.macsteam-tweaked',CFBundleExecutable='MacSteam',CFBundlePackageType='APPL',CFBundleShortVersionString=version,CFBundleVersion=version,LSMinimumSystemVersion='26.0',CFBundleIconFile='AppIcon',NSPrincipalClass='NSApplication',NSHighResolutionCapable=True,NSHumanReadableCopyright='Fork by Falhoo and SkillzNoLogic; upstream authors credited in THIRD_PARTY.md')
+info.update(SUFeedURL='https://raw.githubusercontent.com/SkillzNoLogic/macsteam-tweaked/main/appcast.xml', SUPublicEDKey='QFrz70cSIHOQ8GKqmgkgK/q1OmimkIrxzuQBdUiOidI=', SUEnableAutomaticChecks=True, SUAutomaticallyUpdate=False)
 with open(Path(app)/'Contents/Info.plist','wb') as f: plistlib.dump(info,f)
 PY
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"
+ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/macSteam-Tweaked-$VERSION-arm64.zip"
 STAGE="$(mktemp -d "$PWD/.cache/dmg.XXXXXX")"
 ditto "$APP" "$STAGE/macSteam Tweaked.app"
 ln -s /Applications "$STAGE/Applications"
