@@ -387,6 +387,8 @@ enum NativeInstallers {
 /// What the Recomp tab shows of the ports with their own installer, and what its buttons do.
 @MainActor
 final class NativeInstallersModel: ObservableObject {
+    /// One for the app: an installer keeps its progress when its page is left and opened again.
+    static let shared = NativeInstallersModel()
     @Published var ports: [NativeInstallers.Port] = []
     @Published var states: [String: NativeInstallers.State] = [:]
     @Published var games: [String: URL] = [:]

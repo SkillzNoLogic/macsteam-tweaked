@@ -458,7 +458,7 @@ struct NativePortSection: View {
 /// They need no CrossOver, which is why they are not in Improvements.
 struct NativeBuildsView: View {
     @ObservedObject var model: Model
-    @StateObject private var installers = NativeInstallersModel()
+    @ObservedObject private var installers = NativeInstallersModel.shared
 
     var body: some View {
         Form {

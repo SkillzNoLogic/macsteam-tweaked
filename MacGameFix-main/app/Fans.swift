@@ -119,7 +119,7 @@ enum Fans {
         proc.standardError = pipe
         do { try proc.run() } catch { return (-1, error.localizedDescription) }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        proc.waitUntilExit()
+        proc.waitForExit()
         let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return (proc.terminationStatus, text)
     }

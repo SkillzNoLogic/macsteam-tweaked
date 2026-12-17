@@ -8,8 +8,9 @@ struct FrostedBackground: View {
     @Environment(\.colorScheme) private var scheme
 
     /// How strong the wash over the blur is. Raise for a more solid frost, lower to see more through it.
-    var lightWash = 0.24
-    var darkWash = 0.0
+    /// A dark desktop shows through, so too little makes the text hard to read.
+    var lightWash = 0.72
+    var darkWash = 0.35
 
     var body: some View {
         BehindWindowBlur()
@@ -390,17 +391,6 @@ struct Artwork: View {
 }
 
 // MARK: - Motion
-
-/// Page change: the new page rises in from a soft blur while the old one dissolves.
-struct PageTransition: Transition {
-    func body(content: Content, phase: TransitionPhase) -> some View {
-        content
-            .opacity(phase.isIdentity ? 1 : 0)
-            .blur(radius: phase.isIdentity ? 0 : 10)
-            .scaleEffect(phase == .willAppear ? 0.985 : (phase == .didDisappear ? 1.01 : 1))
-            .offset(y: phase == .willAppear ? 12 : 0)
-    }
-}
 
 /// Subtle lift on hover for clickable cards and list rows.
 struct HoverLift: ViewModifier {

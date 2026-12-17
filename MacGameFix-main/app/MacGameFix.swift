@@ -155,6 +155,13 @@ final class Model: ObservableObject {
     @Published var onlyReview = CommandLine.arguments.contains("--review")
     /// The tab in front: a row's Open Improvements or Open Settings brings another one forward.
     @Published var tab = AppTab.games
+    /// Set by an app that shows these tabs as pages of its own (Integration.swift).
+    var onOpenTab: ((AppTab) -> Void)?
+    /// A button that brings another tab forward.
+    func open(_ tab: AppTab) {
+        self.tab = tab
+        onOpenTab?(tab)
+    }
     /// The failed install or removal whose lines Show Details… shows, in What happened.
     @Published var whatHappened: WhatHappened?
     /// The fix being installed or removed, as its row shows it (RunningRow): its step, its progress,
@@ -3254,7 +3261,7 @@ struct FansBanner: View {
             Button("Not Now") { model.dismissFansOffer() }
                 .help("Hides this notice. The switch stays in Improvements, Fans.")
             // To Improvements › Fans, where the install says how it went.
-            Button("Enable…") { model.tab = .improvements; model.setFans(true) }
+            Button("Enable…") { model.open(.improvements); model.setFans(true) }
                 .disabled(model.busy)
                 .help("Installs a small helper that turns the fans to their maximum while any game NotProton runs is open, "
                       + "so macOS does not slow the chip while it heats. macOS asks for your password.")
@@ -3744,7 +3751,7 @@ struct GoButton: View {
     @ObservedObject var model: Model
 
     var body: some View {
-        Button(go.rawValue) { model.tab = go == .improvements ? .improvements : .settings }
+        Button(go.rawValue) { model.open(go == .improvements ? .improvements : .settings) }
             .buttonStyle(.link).font(.appNote)
             .help(go == .improvements ? "Game fixes is in Improvements › NotProton plugins."
                                       : "Run from the menu bar is in Settings.")

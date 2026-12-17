@@ -361,7 +361,7 @@ enum Engine {
         proc.standardOutput = pipe
         guard (try? proc.run()) != nil else { return true }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        proc.waitUntilExit()
+        proc.waitForExit()
         return String(decoding: data, as: UTF8.self).contains(target.root.path + "/")
     }
 

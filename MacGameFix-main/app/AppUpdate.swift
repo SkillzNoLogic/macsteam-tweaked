@@ -294,7 +294,7 @@ enum AppUpdate {
             ditto.standardOutput = FileHandle.nullDevice
             ditto.standardError = FileHandle.nullDevice
             try ditto.run()
-            ditto.waitUntilExit()
+            ditto.waitForExit()
             guard ditto.terminationStatus == 0 else { throw Failure.damaged }
             try? fm.removeItem(at: file)
 

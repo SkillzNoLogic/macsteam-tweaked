@@ -924,8 +924,9 @@ extension PadStore {
             p.standardOutput = pipe
             p.standardError = FileHandle.nullDevice
             guard (try? p.run()) != nil else { return "" }
-            p.waitUntilExit()
-            return String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            p.waitForExit()
+            return String(decoding: data, as: UTF8.self)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
         }
         let stamp = ISO8601DateFormatter().string(from: now)

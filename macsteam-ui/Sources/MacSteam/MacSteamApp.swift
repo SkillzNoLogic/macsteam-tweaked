@@ -27,11 +27,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         MacGameFixIntegration.shouldTerminate(sender)
     }
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // Before the first view: the model's setup must not run inside a view update.
+        MacGameFixIntegration.prepare()
+    }
     func applicationDidFinishLaunching(_ notification: Notification) {
-        AppUpdater.shared.start()
+        if UISmokeTest.folder == nil { AppUpdater.shared.start() }
         NotProtonIntegration.start()
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+        UISmokeTest.startIfAsked()
     }
 }
 

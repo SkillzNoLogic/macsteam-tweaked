@@ -1069,7 +1069,7 @@ enum NotProtonPlugins {
         proc.standardError = pipe
         do { try proc.run() } catch { return (-1, error.localizedDescription) }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        proc.waitUntilExit()
+        proc.waitForExit()
         return (proc.terminationStatus, String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
     }
 

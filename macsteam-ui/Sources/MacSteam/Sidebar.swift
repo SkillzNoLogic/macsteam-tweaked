@@ -10,28 +10,33 @@ struct Sidebar: View {
     private let allPages = SidebarSection.allCases.flatMap(\.pages)
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 11) {
-                brand
-                ForEach(SidebarSection.allCases.filter { !$0.pages.isEmpty }) { section in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(section.rawValue)
-                            .font(.caption2.weight(.semibold))
-                            .textCase(.uppercase)
-                            .tracking(0.8)
-                            .foregroundStyle(.tertiary)
-                            .padding(.horizontal, 10)
-                            .padding(.bottom, 3)
-                        ForEach(section.pages) { row(for: $0) }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 11) {
+                    brand
+                    ForEach(SidebarSection.allCases.filter { !$0.pages.isEmpty }) { section in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(section.rawValue)
+                                .font(.caption2.weight(.semibold))
+                                .textCase(.uppercase)
+                                .tracking(0.8)
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 10)
+                                .padding(.bottom, 3)
+                            ForEach(section.pages) { row(for: $0).id($0) }
+                        }
                     }
                 }
+                .padding(.horizontal, 10)
+                .padding(.top, 2)
+                .padding(.bottom, 8)
             }
-            .padding(.horizontal, 10)
-            .padding(.top, 2)
-            .padding(.bottom, 8)
+            .onChange(of: selection) { _, page in
+                if let page { withAnimation { proxy.scrollTo(page) } }
+            }
         }
         .scrollIndicators(.never)
-        .scrollEdgeEffectStyle(.soft, for: .all)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .focusable()
         .focusEffectDisabled()
         .onKeyPress(.upArrow) { step(-1); return .handled }
@@ -54,7 +59,7 @@ struct Sidebar: View {
                     .symbolEffect(.bounce, value: isSelected)
                 Text(page.title)
                     .font(.body.weight(.medium))
-                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    .foregroundStyle(.primary)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 8)

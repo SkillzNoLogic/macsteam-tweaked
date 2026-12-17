@@ -1377,8 +1377,16 @@ func isRunning(_ game: Game) -> Bool {
     proc.standardOutput = pipe
     guard (try? proc.run()) != nil else { return false }
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
-    proc.waitUntilExit()
+    proc.waitForExit()
     let exes = ([game.exe] + (game.alsoRuns ?? [])).map { $0.lowercased() }
     return String(decoding: data, as: UTF8.self).lowercased()
         .split(separator: "\n").contains { line in exes.contains { line.contains($0) } }
+}
+
+extension Process {
+    /// Waits without running the run loop. waitUntilExit runs it, so on the main thread a view
+    /// could update in the middle of Model.shared's own init and ask for Model.shared again, which crashes.
+    func waitForExit() {
+        while isRunning { usleep(2_000) }
+    }
 }

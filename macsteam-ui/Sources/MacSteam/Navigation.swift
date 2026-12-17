@@ -131,7 +131,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 }
 
 struct RootView: View {
-    @State private var selection: Page? = .install
+    @State private var selection: Page? = CommandLine.arguments.contains("--review") ? .gameFixes : .install
     @AppStorage("appearance") private var appearance: AppAppearance = .dark
 
     var body: some View {
@@ -140,25 +140,43 @@ struct RootView: View {
             Sidebar(selection: $selection)
             .navigationSplitViewColumnWidth(min: 210, ideal: 236, max: 290)
             .toolbar(removing: .sidebarToggle)
+            .background { FrostedBackground() }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 AppearanceToggle(appearance: $appearance)
                     .padding(.horizontal, 12)
                     .padding(.bottom, 10)
-                    .padding(.top, 4)
+                    .padding(.top, 8)
+                    .background(.regularMaterial)
             }
         } detail: {
             let page = selection ?? .store
             ZStack {
+                // A minimum of 0: a page taller than the window must not push the split view,
+                // sidebar included, out of it.
                 PageRouter(page: page)
+                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
                     .id(page)
-                    .transition(PageTransition())
+                    .transition(.opacity)
             }
-            .animation(.smooth(duration: 0.38), value: page)
+            .animation(.easeOut(duration: 0.15), value: page)
             .navigationTitle(page.title)
             .background { FrostedBackground() }
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         }
         .preferredColorScheme(appearance.colorScheme)
+        .onAppear {
+            UISmokeTest.select = { selection = $0 }
+            MacGameFixIntegration.start { page in
+                selection = switch page {
+                case .games: .gameFixes
+                case .improvements: .improvements
+                case .recomp: .recomp
+                case .controllers: .controllers
+                case .report: .gameReport
+                case .settings: .gameFixSettings
+                }
+            }
+        }
     }
 }
 

@@ -1406,7 +1406,7 @@ enum Updater {
         ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
         ditto.arguments = ["-x", "-k", zipFile.path, files.path]
         try ditto.run()
-        ditto.waitUntilExit()
+        ditto.waitForExit()
         guard ditto.terminationStatus == 0 else { throw Failure.hash("\(kind.stem).zip") }
 
         // Exactly the files the signed catalog names, flat, each with its hash.
@@ -1531,7 +1531,7 @@ enum Updater {
         // them as AppleDouble "._" entries, one beside every file (modules.zip carried 118).
         ditto.arguments = ["-c", "-k", "--norsrc", "--noextattr", "--noqtn", "--noacl", flat.path, zip.path]
         try ditto.run()
-        ditto.waitUntilExit()
+        ditto.waitForExit()
         try? fm.removeItem(at: flat)
         let manifest = CatalogManifest(version: version, minimumApp: minimumApp, files: files,
                                        zipSHA256: hex(SHA256.hash(data: try Data(contentsOf: zip))), notes: notes)
@@ -1716,7 +1716,7 @@ enum LaunchAgent {
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
         guard (try? p.run()) != nil else { return -1 }
-        p.waitUntilExit()
+        p.waitForExit()
         return p.terminationStatus
     }
 }

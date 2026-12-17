@@ -210,7 +210,7 @@ enum PrefixRunner {
         let inUse = "The game, or another program, is running in this prefix. Quit it first."
         do { try proc.run() } catch { return inUse }
         let data = out.fileHandleForReading.readDataToEndOfFile()
-        proc.waitUntilExit()
+        proc.waitForExit()
         let pids = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return pids.isEmpty ? nil : inUse
     }

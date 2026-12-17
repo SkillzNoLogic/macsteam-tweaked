@@ -2,22 +2,17 @@ import AppKit
 import SwiftUI
 
 struct CrossOverInstallView: View {
-    @State private var version = "26.3.0"
-    @State private var busy = false
-    @State private var message = "Downloads the official CodeWeavers trial. Activate with your CrossOver account or license."
-    @State private var downloadTask: Task<Void, Never>?
+    @ObservedObject private var installer = CrossOverInstaller.shared
     var body: some View {
         Form {
             Section("Install CrossOver") {
-                TextField("Version", text: $version).disabled(busy)
-                Text(message).textSelection(.enabled)
+                TextField("Version", text: $installer.version).disabled(installer.busy)
+                Text(installer.message).textSelection(.enabled)
                 HStack {
-                    Button("Download and Install…") {
-                        downloadTask = Task { await install() }
-                    }.disabled(busy)
-                    if busy {
+                    Button("Download and Install…") { installer.start() }.disabled(installer.busy)
+                    if installer.busy {
                         ProgressView().controlSize(.small)
-                        Button("Cancel") { downloadTask?.cancel() }
+                        Button("Cancel") { installer.cancel() }
                     }
                     Link("Versions", destination: URL(string: "https://www.codeweavers.com/crossover/changelog")!)
                     Link("Buy or activate", destination: URL(string: "https://www.codeweavers.com/store")!)
@@ -25,11 +20,33 @@ struct CrossOverInstallView: View {
             }
             Section("Next step") {
                 Text("After installation, open CrossOver to finish setup, then use NotProton Status to configure its compatibility tool. Existing installations are preserved.")
-                Button("Open CrossOver") {
-                    NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/CrossOver.app"))
-                }
+                Button("Open CrossOver") { installer.open() }
             }
         }.formStyle(.grouped)
+    }
+}
+
+/// One for the app, so a download keeps its progress and its Cancel when the page is left.
+@MainActor
+final class CrossOverInstaller: ObservableObject {
+    static let shared = CrossOverInstaller()
+    @Published var version = "26.3.0"
+    @Published private(set) var busy = false
+    @Published private(set) var message = "Downloads the official CodeWeavers trial. Activate with your CrossOver account or license."
+    private var task: Task<Void, Never>?
+    private var installed: URL?
+
+    func start() {
+        guard !busy else { return }
+        task = Task { await install() }
+    }
+    func cancel() { task?.cancel() }
+
+    func open() {
+        guard let app = installed ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.codeweavers.CrossOver") else {
+            message = "CrossOver was not found on this Mac. Install it first."; return
+        }
+        NSWorkspace.shared.open(app)
     }
 
     private func install() async {
@@ -58,7 +75,8 @@ struct CrossOverInstallView: View {
                 message = "CrossOver already exists there. Choose another folder to preserve that installation."; return
             }
             message = "Installing CrossOver…"
-            try FileManager.default.copyItem(at: downloaded, to: target)
+            try await Task.detached { try FileManager.default.copyItem(at: downloaded, to: target) }.value
+            installed = target
             message = "Installed in \(target.path). Open CrossOver to start the trial or activate your license."
         } catch is CancellationError { message = "Installation cancelled." }
         catch { message = error.localizedDescription }
