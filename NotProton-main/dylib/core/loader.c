@@ -106,14 +106,13 @@ static void sigdb_path_for(char *buf, size_t buf_size) {
     snprintf(buf, buf_size, "%s/<none>.json", dir);
 }
 
-#define RUMBLE_OFF_MARKER   "rumble-off"
-#define INPUTGEN_OFF_MARKER "inputgen-off"
+#define RUMBLE_OFF_MARKER "rumble-off"
 
-static int opted_out(const char *marker) {
+static int rumble_opted_out(void) {
     const char *home = np_home_dir();
     if (!home) return 0;
     char path[512];
-    np_support_path(path, sizeof(path), home, marker);
+    np_support_path(path, sizeof(path), home, RUMBLE_OFF_MARKER);
     return access(path, F_OK) == 0;
 }
 
@@ -175,15 +174,10 @@ static void install_steamclient_locked(const struct mach_header_64 *mh, intptr_t
            STEAMCLIENT_DYLIB, (unsigned long)text_base, text_size,
            (unsigned long)slide);
 
-    if (opted_out(RUMBLE_OFF_MARKER))
+    if (rumble_opted_out())
         NP_LOG("[rumble] switched off in the app, nothing installed");
     else
         np_hooks_rumble_install(mh, slide);
-
-    if (opted_out(INPUTGEN_OFF_MARKER))
-        NP_LOG("[inputgen] switched off in the app, nothing installed");
-    else
-        np_hooks_inputgen_install(mh, slide);
 
     np_sigdb_t sigdb = {0};
 

@@ -45,7 +45,6 @@ SRCS := \
 	dylib/hooks/hook_activate.c \
 	dylib/hooks/hook_rumble.c \
 	dylib/hooks/hook_access.c \
-	dylib/hooks/hook_inputgen.c \
 	dylib/hooks/hook_ceg.c \
 	dylib/feats/ceg.c \
 	dylib/feats/compat.c \
@@ -79,7 +78,7 @@ OBJS := $(patsubst %.c,$(OUT_DIR)/%.o,$(SRCS))
 DEPS := $(OBJS:.o=.d)
 
 .PHONY: all clean rebuild dobby deploy dylib dylib-install sigcheck fonts fonts-install app-payload app app-zip \
-        anchorcheck callscheck rumblecheck islandcheck inputgencheck sigdb-fixtures webpatch-fixtures peicon-fixtures ceg-check panel-behavior app-tests \
+        anchorcheck callscheck rumblecheck islandcheck sigdb-fixtures webpatch-fixtures peicon-fixtures ceg-check panel-behavior app-tests \
         featcheck featstagecheck runnervariantcheck conf-fixtures confcheck \
         tests-list overlay-shim overlay-shim-install overlay-shim-tests \
         plugin-host plugin-host-install plugin-host-tests patchcheck npload \
@@ -182,8 +181,9 @@ l10ncheck:
 	python3 dylib/tests/l10ncheck.py app/Sources/NotProtonApp/Resources/Localization/Localizable.xcstrings \
 		"$$bin/../../Intermediates.noindex/NotProtonApp.build/$$(basename "$$bin")" zh-Hans it de fr
 
-# runcheck checks both run scripts
-SCRIPTS := $(shell git ls-files '*.sh' 2>/dev/null | grep -v '^dylib/feats/\(compat\|native\)_run\.sh$$')
+# runcheck owns compat_run.sh, whose warnings wait for a change that can move
+# the embedded __text baseline
+SCRIPTS := $(shell git ls-files '*.sh' 2>/dev/null | grep -v '^dylib/feats/compat_run\.sh$$')
 
 scriptcheck:
 	@if ! command -v shellcheck >/dev/null 2>&1; then \
@@ -273,8 +273,7 @@ $(ANCHORCHECK): $(ANCHORCHECK_SRCS) FORCE
 anchorcheck:
 	@if [ ! -f dylib/tests/anchorcheck.c ]; then $(call SKIP,anchorcheck,dylib/tests/anchorcheck.c); exit 0; fi; \
 	$(MAKE) -s $(ANCHORCHECK) && $(ANCHORCHECK) && $(MAKE) -s $(RUMBLECHECK) && $(RUMBLECHECK) --live && \
-	$(MAKE) -s $(ISLANDCHECK) && $(ISLANDCHECK) --live && \
-	$(MAKE) -s $(INPUTGENCHECK) && $(INPUTGENCHECK) --live
+	$(MAKE) -s $(ISLANDCHECK) && $(ISLANDCHECK) --live
 
 CALLSCHECK := $(OUT_DIR)/callscheck
 CALLSCHECK_SRCS := dylib/tests/callscheck.c $(filter-out dylib/tests/anchorcheck.c,$(ANCHORCHECK_SRCS))
@@ -318,26 +317,12 @@ rumblecheck:
 	@if [ ! -f dylib/tests/rumblecheck.c ]; then $(call SKIP,rumblecheck,dylib/tests/rumblecheck.c); exit 0; fi; \
 	$(MAKE) -s $(RUMBLECHECK) && $(RUMBLECHECK)
 
-INPUTGENCHECK := $(OUT_DIR)/inputgencheck
-INPUTGENCHECK_SRCS := dylib/tests/inputgencheck.c dylib/core/island.c $(filter-out dylib/tests/anchorcheck.c,$(ANCHORCHECK_SRCS))
-
-$(INPUTGENCHECK): $(INPUTGENCHECK_SRCS) dylib/hooks/hook_inputgen.c FORCE
-	@mkdir -p $(dir $@)
-	$(CC) -arch $(ARCH) -mmacosx-version-min=$(MIN_VER) -std=c17 -g -O1 \
-	  -Wall -Wextra -Wno-unused-parameter -Idylib -Ivendor \
-	  -fsanitize=address,undefined -fno-sanitize-recover=all \
-	  -o $@ $(INPUTGENCHECK_SRCS) -framework CoreFoundation
-
-inputgencheck:
-	@if [ ! -f dylib/tests/inputgencheck.c ]; then $(call SKIP,inputgencheck,dylib/tests/inputgencheck.c); exit 0; fi; \
-	$(MAKE) -s $(INPUTGENCHECK) && $(INPUTGENCHECK)
-
 CONF_FIXTURES := dylib/tests/conf-fixtures
 CONFDUMP      := $(OUT_DIR)/confdump
 
-$(CONFDUMP): dylib/tests/confdump.c dylib/feats/conf.c dylib/feats/conf.h dylib/util/file.c dylib/util/file.h
+$(CONFDUMP): dylib/tests/confdump.c dylib/feats/conf.c dylib/feats/conf.h
 	@mkdir -p $(dir $@)
-	$(TEST_CC) -O1 -o $@ dylib/tests/confdump.c dylib/feats/conf.c dylib/util/file.c
+	$(TEST_CC) -O1 -o $@ dylib/tests/confdump.c dylib/feats/conf.c
 
 # One corpus, both readers: webpatch.c through confdump, compat_run.sh through its own
 # normaliser. A difference between them is a difference between the panel and the launch.
@@ -363,26 +348,13 @@ conf-fixtures:
 	if ! diff -u $$tmp/want $$tmp/got > $$tmp/diff; then \
 		echo "FAIL: translation files are not read as LANG_EXPECTED says"; \
 		head -40 $$tmp/diff; rm -rf $$tmp; exit 1; fi; \
-	l=$$(grep -c . $$tmp/got); \
-	x=$(CONF_FIXTURES)/xdg; \
-	grep -v '^\#' $$x/EXPECTED | grep -v '^$$' > $$tmp/want; \
-	$(CONFDUMP) --dirs $$x/base $$x/over > $$tmp/got || { rm -rf $$tmp; exit 1; }; \
-	if ! diff -u $$tmp/want $$tmp/got > $$tmp/diff; then \
-		echo "FAIL: webpatch.c's reader does not merge the config folder as xdg/EXPECTED says"; \
-		head -40 $$tmp/diff; rm -rf $$tmp; exit 1; fi; \
-	grep -v '^\#' $$x/TR_EXPECTED | grep -v '^$$' > $$tmp/want; \
-	$(CONFDUMP) --tr $$x/base/plugins $$x/over/plugins > $$tmp/got || { rm -rf $$tmp; exit 1; }; \
-	if ! diff -u $$tmp/want $$tmp/got > $$tmp/diff; then \
-		echo "FAIL: translations are not taken from their plugin's folder as xdg/TR_EXPECTED says"; \
-		head -40 $$tmp/diff; rm -rf $$tmp; exit 1; fi; \
-	rm -rf $$tmp; \
-	echo "==> conf fixtures: $$n normalised lines match EXPECTED, $$l match LANG_EXPECTED, the config folder merges"
+	l=$$(grep -c . $$tmp/got); rm -rf $$tmp; \
+	echo "==> conf fixtures: $$n normalised lines match EXPECTED, $$l match LANG_EXPECTED"
 
 confcheck:
 	@if [ ! -f dylib/tests/confcheck.sh ]; then \
 		$(call SKIP,confcheck,dylib/tests/confcheck.sh); exit 0; fi; \
-	$(MAKE) -s $(CONFDUMP) || exit 1; \
-	sh dylib/tests/confcheck.sh dylib/feats/compat_run.sh $(CONF_FIXTURES) $(CONFDUMP)
+	sh dylib/tests/confcheck.sh dylib/feats/compat_run.sh $(CONF_FIXTURES)
 
 SIGDB_FIXTURES := dylib/tests/sigdb-fixtures
 
@@ -656,12 +628,10 @@ $(RUN_SCRIPT_H): dylib/feats/compat_run.sh dylib/embed_script.py
 # The tool reads plugins via compat_run.sh's reader.
 $(NATIVE_RUN_SH): dylib/feats/native_run.sh dylib/feats/compat_run.sh
 	@mkdir -p $(GENERATED_DIR)
-	@awk 'FNR == NR { if (/^np_config="[$$][{]XDG_CONFIG_HOME-[}]"$$/) c = 1; if (c) config = config $$0 "\n"; \
-		if (c && /^np_config="[$$]np_config\/notproton"$$/) { c = 0; ended = 1 } \
-		if (/^np_conf_normalise\(\) \(/) r = 1; if (r) reader = reader $$0 "\n"; \
+	@awk 'FNR == NR { if (/^np_conf_normalise\(\) \(/) r = 1; if (r) reader = reader $$0 "\n"; \
 		if (r && /^np_home_path\(\) \{/) h = 1; if (h && /^}/) r = h = 0; next } \
-		/^# np-conf-reader$$/ { printf "%s%s", config, reader; done = 1; next } { print } \
-		END { if (!done || reader == "" || !ended) exit 1 }' dylib/feats/compat_run.sh dylib/feats/native_run.sh > $@.tmp
+		/^# np-conf-reader$$/ { printf "%s", reader; done = 1; next } { print } \
+		END { if (!done || reader == "") exit 1 }' dylib/feats/compat_run.sh dylib/feats/native_run.sh > $@.tmp
 	@mv $@.tmp $@
 
 $(NATIVE_RUN_H): $(NATIVE_RUN_SH) dylib/embed_script.py

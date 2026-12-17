@@ -1,11 +1,11 @@
 import Foundation
 
-enum OffSwitch {
-    static func isEnabled(marker: URL) -> Bool {
+enum RumbleSetting {
+    static func isEnabled(marker: URL = SupportPaths.rumbleOff) -> Bool {
         !FileManager.default.fileExists(atPath: marker.path(percentEncoded: false))
     }
 
-    static func set(_ enabled: Bool, marker: URL) throws {
+    static func set(_ enabled: Bool, marker: URL = SupportPaths.rumbleOff) throws {
         let path = marker.path(percentEncoded: false)
         try WriteRefused.catching(path) {
             if enabled {

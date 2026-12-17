@@ -30,6 +30,7 @@ struct UpdateSettingsView: View {
                 Text("Updates are verified with this app’s Sparkle signing key and downloaded from SkillzNoLogic/macsteam-tweaked.")
                     .foregroundStyle(.secondary)
             }
+            ComponentVersionsSection()
         }.formStyle(.grouped)
     }
 }

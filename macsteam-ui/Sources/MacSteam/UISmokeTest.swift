@@ -20,7 +20,7 @@ enum UISmokeTest {
                 print("FAIL no window", NSApp.windows, NSApp.isActive); exit(1)
             }
             var failed = false
-            let pages = SidebarSection.notProton.pages + SidebarSection.macGameFix.pages
+            let pages = [.updates] + SidebarSection.notProton.pages + SidebarSection.macGameFix.pages
             for size in [NSSize(width: 920, height: 680), NSSize(width: 1120, height: 800)] {
                 window.setContentSize(size)
                 try? await Task.sleep(for: .milliseconds(300))

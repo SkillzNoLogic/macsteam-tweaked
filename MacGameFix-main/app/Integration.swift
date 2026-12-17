@@ -76,6 +76,8 @@ public struct MacGameFixPanel: View {
 }
 
 public enum MacGameFixIntegration {
+    public static let version = Catalog.appVersion
+
     @MainActor private static var scanned = false
 
     /// Makes the model before any view asks for it.

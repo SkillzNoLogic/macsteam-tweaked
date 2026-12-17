@@ -105,27 +105,13 @@ struct PrefixesView: View {
         } message: {
             Text(PrefixPrompt.backUpMessage(backingUp))
         }
-        .confirmationDialog(
-            String(localized: "Quit All Running Applications?"),
-            isPresented: asking(.quitAll),
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "Quit All Running Applications"), role: .destructive) {
-                model.pendingConfirmation = nil
-                Task { await model.quitAll() }
-            }
-            Button("Cancel", role: .cancel) { model.pendingConfirmation = nil }
-                .keyboardShortcut(.defaultAction)
-        } message: {
-            Text("Any unsaved progress in the game will be lost.")
-        }
         .sheet(item: $winetricksPrefix) { prefix in
             WinetricksView(prefix: prefix)
         }
     }
 
     private enum Question {
-        case delete, rebuild, backUp, quitAll
+        case delete, rebuild, backUp
     }
 
     private var deleting: [WinePrefix] {
@@ -153,7 +139,6 @@ struct PrefixesView: View {
         case (.delete, .delete): true
         case (.rebuild, .rebuild(_, _)): true
         case (.backUp, .backUp): true
-        case (.quitAll, .quitAll): true
         default: false
         }
     }
@@ -182,12 +167,6 @@ struct PrefixesView: View {
         }
         .disabled(model.selectedPrefix == nil)
         .help("Show the selected prefix in the Finder.")
-
-        Button(String(localized: "Quit All Running Applications"), systemImage: "xmark.octagon") {
-            Task { await model.requestQuitAll() }
-        }
-        .disabled(model.isBusy || model.isLoading || model.checkingRunning)
-        .help("Close everything running in Wine.")
 
         Button("Refresh", systemImage: "arrow.clockwise") {
             Task { await model.load() }

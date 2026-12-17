@@ -20,7 +20,6 @@ enum AppVersion {
 struct StatusSnapshot: Sendable {
     var steam: SteamDeployment
     var steamRunning: Bool
-    var steamCannotUpdate = false
     var updateBlocked: Bool
     var crossOver: [CrossOverInstall]
     var crossOverLicense: [String: CrossOverLicense.Status] = [:]
@@ -31,7 +30,6 @@ struct StatusSnapshot: Sendable {
     var damagedRunners: [String] = []
     var installContent: DeploymentContent.Status = .unchecked
     var rumbleEnabled = true
-    var inputgenEnabled = true
 
     static func capture(bundledVersion: String) -> StatusSnapshot {
         let installs = CrossOverSource.discover()
@@ -46,7 +44,6 @@ struct StatusSnapshot: Sendable {
         return StatusSnapshot(
             steam: SteamBundle.deployment(bundledVersion: bundledVersion),
             steamRunning: SteamBundle.isRunning,
-            steamCannotUpdate: SteamBundle.cannotUpdate(),
             updateBlocked: UpdateBlock.isPresent(),
             crossOver: installs,
             crossOverLicense: licenses,
@@ -56,8 +53,7 @@ struct StatusSnapshot: Sendable {
             orphanedRunners: RunnerStore.orphanedClones(),
             damagedRunners: RunnerStore.damagedClones(),
             installContent: DeploymentContent.current(version: bundledVersion),
-            rumbleEnabled: OffSwitch.isEnabled(marker: SupportPaths.rumbleOff),
-            inputgenEnabled: OffSwitch.isEnabled(marker: SupportPaths.inputgenOff)
+            rumbleEnabled: RumbleSetting.isEnabled()
         )
     }
 }
@@ -545,20 +541,10 @@ final class SystemStatus {
     func setRumble(_ enabled: Bool) async {
         await perform(from: enabled ? String(localized: "Turning on rumble support")
                                     : String(localized: "Turning off rumble support")) { _ in
-            try OffSwitch.set(enabled, marker: SupportPaths.rumbleOff)
+            try RumbleSetting.set(enabled)
             return enabled
                 ? String(localized: "Rumble support is on.")
                 : String(localized: "Rumble support is off.")
-        }
-    }
-
-    func setInputgen(_ enabled: Bool) async {
-        await perform(from: enabled ? String(localized: "Turning on support for multiple simultaneous controllers")
-                                    : String(localized: "Turning off support for multiple simultaneous controllers")) { _ in
-            try OffSwitch.set(enabled, marker: SupportPaths.inputgenOff)
-            return enabled
-                ? String(localized: "Support for multiple simultaneous controllers is on.")
-                : String(localized: "Support for multiple simultaneous controllers is off.")
         }
     }
 

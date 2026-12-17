@@ -20,7 +20,6 @@ static const np_conf_spec_t kPlugin[] = {
     { "section", 1, 0 },   { "on", 1, 0 },          { "off", 1, 0 },
     { "depends", 1, 0 },   { "requires", 4, 0 },    { "inject", 1, 0 },
     { "env", 16, 0 },      { "overrides", 1, 0 },   { "stage", 1, 0 },
-    { "stage32", 1, 0 },
     { "compatible_with", 8, 0 }, { "tools", 8, 0 }, { "type", 1, 0 },
     { "choice", 16, 0 },
     { "min", 1, 0 },
@@ -781,66 +780,34 @@ static char **conf_list(const char *dir, const char *suffix, int *count) {
     return names;
 }
 
-static int conf_is_file(const char *dir, const char *name) {
-    char path[2048];
-    struct stat st;
-    return snprintf(path, sizeof(path), "%s/%s", dir, name) < (int)sizeof(path)
-        && stat(path, &st) == 0 && S_ISREG(st.st_mode);
-}
-
-static int conf_same_dir(const char *a, const char *b) {
-    struct stat x, y;
-    return stat(a, &x) == 0 && stat(b, &y) == 0 && x.st_dev == y.st_dev && x.st_ino == y.st_ino;
-}
-
-static void conf_read_both(const char *dir, const char *over, const char *shown_dir, np_conf_kind kind,
-                           const np_conf_sink_t *sink, void *ctx) {
-    const char *suffix = kind == NP_CONF_LANG ? ".lang" : ".conf";
-    int nb = 0, no = 0, ib = 0, io = 0, langs = 0;
-    if (over && (!*over || conf_same_dir(dir, over))) over = NULL;
-    char **base = conf_list(dir, suffix, &nb);
-    char **over_names = over ? conf_list(over, suffix, &no) : NULL;
+void np_conf_read_dir(const char *dir, const char *shown_dir, np_conf_kind kind,
+                      const np_conf_sink_t *sink, void *ctx) {
+    int count;
+    char **names = conf_list(dir, kind == NP_CONF_LANG ? ".lang" : ".conf", &count);
     conf_seen_t *seen = calloc(1, sizeof(*seen));
-    while (ib < nb || io < no) {
-        int from_base = io == no || (ib < nb && strcmp(base[ib], over_names[io]) < 0);
-        char *name = from_base ? base[ib++] : over_names[io++];
-        const char *from = from_base ? dir : over;
+    int langs = 0;
+    for (int i = 0; i < count; i++) {
         char path[2048], shown[2048];
-        if (from_base && over && conf_is_file(over, name)) {
-            free(name);
-            continue;
-        }
-        snprintf(path, sizeof(path), "%s/%s", from, name);
+        snprintf(path, sizeof(path), "%s/%s", dir, names[i]);
         snprintf(shown, sizeof(shown), "%s%s%s", shown_dir ? shown_dir : "",
-                 shown_dir && *shown_dir ? "/" : "", name);
+                 shown_dir && *shown_dir ? "/" : "", names[i]);
         // Ids only clash within one .lang file.
         if (seen && kind == NP_CONF_LANG) {
             memset(seen, 0, sizeof(*seen));
-            const char *code = !np_conf_lang_of(name, NULL, 0) ? NP_CONF_BAD_NAME
+            const char *code = !np_conf_lang_of(names[i], NULL, 0) ? NP_CONF_BAD_NAME
                              : langs == CONF_LANG_FILES_MAX ? NP_CONF_LIMIT : NULL;
             if (code) {
                 if (sink->refused) sink->refused(shown, code, NULL, ctx);
-                free(name);
+                free(names[i]);
                 continue;
             }
             langs++;
         }
         if (seen) conf_read_file(path, shown, kind, sink, ctx, seen);
-        free(name);
+        free(names[i]);
     }
     free(seen);
-    free(base);
-    free(over_names);
-}
-
-void np_conf_read_dir(const char *dir, const char *shown_dir, np_conf_kind kind,
-                      const np_conf_sink_t *sink, void *ctx) {
-    conf_read_both(dir, NULL, shown_dir, kind, sink, ctx);
-}
-
-void np_conf_read_dirs(const char *dir, const char *over, np_conf_kind kind,
-                       const np_conf_sink_t *sink, void *ctx) {
-    conf_read_both(dir, over, NULL, kind, sink, ctx);
+    free(names);
 }
 
 // A language of 2 or 3 letters, then subtags of up to 8 letters and digits: pt-br, zh-hant-tw.
@@ -898,19 +865,17 @@ static int conf_is_dir(const char *path) {
 }
 
 void np_conf_read_langs(const char *root, const char *shown_root, const char *plugins,
-                        const char *replaced, const np_conf_sink_t *sink, void *ctx) {
+                        const np_conf_sink_t *sink, void *ctx) {
     int count;
     char **names = conf_list(root, "", &count);
 
     for (int i = 0; i < count; i++) {
-        char path[2048], shown[2048], conf[2048], own[512];
+        char path[2048], shown[2048], conf[2048];
         snprintf(path, sizeof(path), "%s/%s", root, names[i]);
         snprintf(shown, sizeof(shown), "%s%s%s", shown_root ? shown_root : "",
                  shown_root && *shown_root ? "/" : "", names[i]);
         if (plugins) snprintf(conf, sizeof(conf), "%s/%s.conf", plugins, names[i]);
-        snprintf(own, sizeof(own), "%s.conf", names[i]);
-        if (conf_is_dir(path) && (!plugins || access(conf, R_OK) == 0)
-            && !(replaced && conf_is_file(replaced, own)))
+        if (conf_is_dir(path) && (!plugins || access(conf, R_OK) == 0))
             np_conf_read_dir(path, shown, NP_CONF_LANG, sink, ctx);
         free(names[i]);
     }
@@ -1022,24 +987,19 @@ static void conf_tr_refused(const char *scope, const char *code, const char *det
     if (c->refused) c->refused(scope, code, detail, c->ctx);
 }
 
-np_conf_tr_t *np_conf_read_tr(const char *dir, const char *over, int *count, np_conf_refused_fn refused, void *ctx) {
+np_conf_tr_t *np_conf_read_tr(const char *dir, int *count, np_conf_refused_fn refused, void *ctx) {
     const np_conf_sink_t sink = { conf_tr_take, conf_tr_refused, conf_tr_file };
     const np_conf_sink_t owners = { conf_owner_take, NULL, conf_owner_file };
     conf_tr_ctx_t c = { .refused = refused, .ctx = ctx };
-    char root[2048], over_root[2048];
-    int has_root, has_over;
+    char root[2048];
 
     *count = 0;
-    if (over && (!*over || conf_same_dir(dir, over))) over = NULL;
-    has_root = snprintf(root, sizeof(root), "%s/" NP_CONF_TR_DIR, dir) < (int)sizeof(root) && conf_is_dir(root);
-    has_over = over && snprintf(over_root, sizeof(over_root), "%s/" NP_CONF_TR_DIR, over) < (int)sizeof(over_root)
-               && conf_is_dir(over_root);
-    if (!has_root && !has_over) return NULL;
-    np_conf_read_dirs(dir, over, NP_CONF_PLUGIN, &owners, &c.owners);
+    if (snprintf(root, sizeof(root), "%s/" NP_CONF_TR_DIR, dir) >= (int)sizeof(root) || !conf_is_dir(root))
+        return NULL;
+    np_conf_read_dir(dir, NULL, NP_CONF_PLUGIN, &owners, &c.owners);
     if (c.owners.list)
         qsort(c.owners.list, (size_t)c.owners.count, sizeof(*c.owners.list), conf_owner_cmp);
-    if (has_over) np_conf_read_langs(over_root, NULL, over, NULL, &sink, &c);
-    if (has_root) np_conf_read_langs(root, NULL, dir, over, &sink, &c);
+    np_conf_read_langs(root, NULL, dir, &sink, &c);
     for (int i = 0; i < c.owners.nfiles; i++) free(c.owners.files[i]);
     free(c.owners.files);
     free(c.owners.list);

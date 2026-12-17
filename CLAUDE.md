@@ -23,6 +23,7 @@ Each component still builds standalone and has its own version, license and READ
 ./scripts/build-release.sh 1.1.0                      # full build: .app, zip and DMG in dist/
 swift build --package-path macsteam-ui -c release     # incremental, once the payload is staged
 "dist/macSteam Tweaked.app/Contents/MacOS/MacSteam" --validate-bundle   # what CI checks
+scripts/check-components.sh [--online]                 # NotProton and MacGameFix: one version each, and a pair that works
 scripts/ui-smoke-test.sh [binary or .app]             # opens each NotProton/MacGameFix page in a throwaway home
 python3 scripts/publish-appcast.py 1.1.0 --tag <tag>  # signs the zip, writes appcast.xml
 ```
@@ -83,6 +84,7 @@ The root `Package.swift` (`MacSteamComponents`) compiles the component app sourc
 - `MacGameFixCore` lists its source files explicitly in the root `Package.swift`; a new Swift file in `MacGameFix-main/app/` must be added there.
 - The shell destroys a page's view when another is selected, so state that must outlive it (a running install) belongs in a shared model, not `@State`.
 - Never call `waitUntilExit()` on the main thread: it runs the run loop and SwiftUI re-enters. MacGameFix uses `Process.waitForExit()` (`Core.swift`).
+- NotProton's source must be the same release as the payload `build-release.sh` pins, never its `main`: the app offers what the dylib and run script must support. When updating, change the pins, the source trees and the `MACSTEAM_INTEGRATED` version strings together, then run `scripts/check-components.sh`.
 - Language modes differ: MacSteamCore and MacGameFixCore are Swift 5, NotProtonCore is Swift 6, and macsteam-ui defaults to MainActor isolation.
 - `UnifiedLaunch.main` in `MacSteamApp.swift` handles `--validate-bundle`, then offers the arguments to NotProton and MacGameFix, before starting the UI. The components relaunch the executable with such flags for background work.
 - Store, My Games, Add Games and Cloud Saves are prototype pages, deliberately left out of `SidebarSection`.

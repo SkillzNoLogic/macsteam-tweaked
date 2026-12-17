@@ -2252,34 +2252,6 @@
         }
       }
     },
-    "Any unsaved progress in the game will be lost." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Any unsaved progress in the game will be lost."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Any unsaved progress in the game will be lost."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Any unsaved progress in the game will be lost."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Any unsaved progress in the game will be lost."
-          }
-        }
-      }
-    },
     "App %@" : {
       "localizations" : {
         "de" : {
@@ -3592,90 +3564,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请先关闭 Steam，再继续。"
-          }
-        }
-      }
-    },
-    "Close everything running in Wine." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close everything running in Wine."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close everything running in Wine."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close everything running in Wine."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close everything running in Wine."
-          }
-        }
-      }
-    },
-    "Closed %@." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Closed %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Closed %@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Closed %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Closed %@."
-          }
-        }
-      }
-    },
-    "Closed everything that was running." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Closed everything that was running."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Closed everything that was running."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Closed everything that was running."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Closed everything that was running."
           }
         }
       }
@@ -5219,34 +5107,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Enable support for Rumble/Haptics when using Steam Input"
-          }
-        }
-      }
-    },
-    "Enable support for multiple simultaneous controllers when using Steam Input" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Enable support for multiple simultaneous controllers when using Steam Input"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Enable support for multiple simultaneous controllers when using Steam Input"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Enable support for multiple simultaneous controllers when using Steam Input"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Enable support for multiple simultaneous controllers when using Steam Input"
           }
         }
       }
@@ -7718,34 +7578,6 @@
         }
       }
     },
-    "Nothing was running." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Nothing was running."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Nothing was running."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Nothing was running."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Nothing was running."
-          }
-        }
-      }
-    },
     "OK" : {
       "localizations" : {
         "de" : {
@@ -7994,34 +7826,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顺序"
-          }
-        }
-      }
-    },
-    "Overrides Application Support copy" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Overrides Application Support copy"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Overrides Application Support copy"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Overrides Application Support copy"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Overrides Application Support copy"
           }
         }
       }
@@ -8414,62 +8218,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "发行商"
-          }
-        }
-      }
-    },
-    "Quit All Running Applications" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Quit All Running Applications"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Quit All Running Applications"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Quit All Running Applications"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Quit All Running Applications"
-          }
-        }
-      }
-    },
-    "Quit All Running Applications?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Quit All Running Applications?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Quit All Running Applications?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Quit All Running Applications?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Quit All Running Applications?"
           }
         }
       }
@@ -10885,62 +10633,6 @@
         }
       }
     },
-    "Steam can't update" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Steam can't update"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Steam can't update"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Steam can't update"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Steam can't update"
-          }
-        }
-      }
-    },
-    "Steam can't update itself because this account isn't an administrator. From an administrator account, run Steam and let it update. Then install NotProton again here." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Steam can't update itself because this account isn't an administrator. From an administrator account, run Steam and let it update. Then install NotProton again here."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Steam can't update itself because this account isn't an administrator. From an administrator account, run Steam and let it update. Then install NotProton again here."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Steam can't update itself because this account isn't an administrator. From an administrator account, run Steam and let it update. Then install NotProton again here."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Steam can't update itself because this account isn't an administrator. From an administrator account, run Steam and let it update. Then install NotProton again here."
-          }
-        }
-      }
-    },
     "Steam client updates are allowed." : {
       "localizations" : {
         "de" : {
@@ -11497,62 +11189,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在停止 Steam"
-          }
-        }
-      }
-    },
-    "Support for multiple simultaneous controllers is off." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Support for multiple simultaneous controllers is off."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Support for multiple simultaneous controllers is off."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Support for multiple simultaneous controllers is off."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Support for multiple simultaneous controllers is off."
-          }
-        }
-      }
-    },
-    "Support for multiple simultaneous controllers is on." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Support for multiple simultaneous controllers is on."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Support for multiple simultaneous controllers is on."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Support for multiple simultaneous controllers is on."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Support for multiple simultaneous controllers is on."
           }
         }
       }
@@ -12929,34 +12565,6 @@
         }
       }
     },
-    "Turning off support for multiple simultaneous controllers" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Turning off support for multiple simultaneous controllers"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Turning off support for multiple simultaneous controllers"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Turning off support for multiple simultaneous controllers"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Turning off support for multiple simultaneous controllers"
-          }
-        }
-      }
-    },
     "Turning on rumble support" : {
       "localizations" : {
         "de" : {
@@ -12981,34 +12589,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Turning on rumble support"
-          }
-        }
-      }
-    },
-    "Turning on support for multiple simultaneous controllers" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Turning on support for multiple simultaneous controllers"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Turning on support for multiple simultaneous controllers"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Turning on support for multiple simultaneous controllers"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Turning on support for multiple simultaneous controllers"
           }
         }
       }

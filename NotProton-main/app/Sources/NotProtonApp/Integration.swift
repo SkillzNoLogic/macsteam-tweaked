@@ -27,9 +27,11 @@ public struct NotProtonPanel: View {
     }
 }
 public enum NotProtonIntegration {
+    public static let version = AppVersion.bundled
+
     @MainActor static let status = SystemStatus()
     @MainActor static let prefixes = PrefixesModel()
-    @MainActor static let plugins = PluginsModel(config: SupportPaths.configPlugins)
+    @MainActor static let plugins = PluginsModel()
 
     public static func validateResources() throws {
         _ = try InstallPayload.locate()

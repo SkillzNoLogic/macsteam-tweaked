@@ -393,11 +393,10 @@ static void feat_file(const char *shown, void *ctx) {
 static int feat_load(const char *home, np_conf_rec_t *list, np_refused_t *why) {
     const np_conf_sink_t sink = { feat_take, feat_refused, feat_file };
     feat_ctx_t fc = { list, 0, why };
-    char dir[2048], over[2048];
+    char dir[2048];
 
     if (snprintf(dir, sizeof(dir), "%s/" NP_FEAT_DIR, home) >= (int)sizeof(dir)) return 0;
-    np_config_path(over, sizeof(over), home, "plugins");
-    np_conf_read_dirs(dir, over, NP_CONF_PLUGIN, &sink, &fc);
+    np_conf_read_dir(dir, NULL, NP_CONF_PLUGIN, &sink, &fc);
     return fc.count;
 }
 
@@ -408,11 +407,10 @@ static void feat_tr_refused(const char *scope, const char *code, const char *det
 }
 
 static np_conf_tr_t *feat_load_tr(const char *home, int *count) {
-    char dir[2048], over[2048];
+    char dir[2048];
     *count = 0;
     if (snprintf(dir, sizeof(dir), "%s/" NP_FEAT_DIR, home) >= (int)sizeof(dir)) return NULL;
-    np_config_path(over, sizeof(over), home, "plugins");
-    return np_conf_read_tr(dir, over, count, feat_tr_refused, NULL);
+    return np_conf_read_tr(dir, count, feat_tr_refused, NULL);
 }
 
 static _Thread_local int g_feat_ready_done;
@@ -824,7 +822,7 @@ static int feat_rows(const char *home, char **ready_out, char **rows_out, np_ref
             if (!out_put(&rows, ",rq:", 4) || !out_jsstr(&rows, resolved)
                 || !out_put(&rows, ar, (size_t)al)) goto done;
         }
-        if (!windll && (np_conf_get(rec, "stage") || np_conf_get(rec, "stage32") || np_conf_get(rec, "overrides") || np_conf_get(rec, "patch")
+        if (!windll && (np_conf_get(rec, "stage") || np_conf_get(rec, "overrides") || np_conf_get(rec, "patch")
              || np_conf_get(rec, "variants") || np_conf_get(rec, "launcher")
              || np_conf_get(rec, "prelaunch") || np_conf_get(rec, "postexit"))
             && !out_put(&rows, ",rn:1", 5)) goto done;
@@ -986,7 +984,7 @@ void np_webpatch_set_tool_builds(const char *const *names, const char *const *bu
 // A directory named for an architecture, such as x86_64-windows, only serves the tool
 // that runs that architecture
 static const char *var_arch_of(const char *dir) {
-    static const char *const known[] = { "x86_64", "aarch64", "i386" };
+    static const char *const known[] = { "x86_64", "aarch64", "i386", "arm64ec" };
     for (size_t i = 0; i < sizeof(known) / sizeof(*known); i++) {
         size_t n = strlen(known[i]);
         if (strncmp(dir, known[i], n) == 0 && (dir[n] == 0 || dir[n] == '-'))
@@ -1138,7 +1136,7 @@ static int var_fits(const np_var_t *v, const char *runner, const char *arch) {
 
 // APFS ignores case, so NTDLL.DLL is ntdll.dll.
 static int var_bridge_path(const char *land, char *hit, size_t size) {
-    static const char *const slots[] = { "x86_64", "i386", "aarch64" };
+    static const char *const slots[] = { "x86_64", "i386", "aarch64", "arm64ec" };
     static const char *const files[] = { "windows/ntdll.dll", "windows/lsteamclient.dll",
                                          "unix/ntdll.so", "unix/lsteamclient.so" };
     char p[256];
@@ -1312,11 +1310,10 @@ static void var_file(const char *shown, void *ctx) {
 static int var_load(const char *home, np_var_t *list, np_refused_t *why) {
     const np_conf_sink_t sink = { var_take, var_refused, var_file };
     var_ctx_t vc = { list, 0, home, why };
-    char dir[2048], over[2048];
+    char dir[2048];
 
     np_support_path(dir, sizeof(dir), home, "variants");
-    np_config_path(over, sizeof(over), home, "variants");
-    np_conf_read_dirs(dir, over, NP_CONF_VARIANT, &sink, &vc);
+    np_conf_read_dir(dir, NULL, NP_CONF_VARIANT, &sink, &vc);
     return vc.count;
 }
 
@@ -1572,8 +1569,6 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "const r=B.slice(0,c.start)+(e?h+q(e)+\" \"+q(d)+\" %command%\":\"%command%\")+B.slice(c.end);" \
     "SteamClient.Apps.SetAppLaunchOptions(id,r.trim()===\"%command%\"?\"\":r)}}}"
 
-#define NP_PATH_SPLIT "/:(?!(?<=(?:^|[:;\\\\])[A-Za-z]:)[\\\\/])/"
-
 #define NP_CX_PICK \
     "(t,n)=>{const o=t.strLaunchOptions||\"\",mac=(globalThis.MSCXLive?.m||[]).indexOf(n)>=0;" \
     "if(!mac&&" NP_FEX_TOOLS ".indexOf(n)<0||/[<>\\n]|\\$'/.test(o))return;" \
@@ -1583,7 +1578,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "cw=(f,d=0)=>f&&f.cw||f&&f.dep&&d<32&&cw(F.find(x=>x.k===f.dep),d+1)||[\"rosetta\",\"fex\"]," \
     "dm=!!(" NP_CX_BUILDS ".find(x=>x.id===n)||{}).dm," \
     "M=new Map,gt=k=>M.has(k)?M.get(k):L.g(k)," \
-    "sp=v=>v.split(" NP_PATH_SPLIT "),put=(k,x)=>{const c=sp(gt(k)).filter(y=>y&&y!==x);c.push(x);M.set(k,c.join(\":\"))};" \
+    "put=(k,x)=>{const c=gt(k).split(\":\").filter(y=>y&&y!==x);c.push(x);M.set(k,c.join(\":\"))};" \
     "mac&&F.forEach(f=>{if(f.rn||!cw(f).some(fr))return;const v=L.g(f.k);if(!v)return;" \
     "if(f.ty){const k=f.k.replace(/^NOTPROTON_ENV_/,\"\");k!==f.k&&!L.g(k)&&M.set(k,v);return}" \
     "if(v!==f.on||!(f.rq||(f.ev||[]).length)||f.rq&&f.ar===0)return;f.rq&&put(\"NOTPROTON_PLUGIN_LIBS\",f.rq);" \
@@ -1869,12 +1864,12 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "npK=f=>f.ty&&npOld(npKey(f))||!ours?npKey(f):f.k," \
     "npPt=f=>!f.rn&&!f.ty&&!!(f.rq||(f.ev||[]).length)" \
     "&&(f.ev||[]).every(e=>!npRes(e.slice(0,e.indexOf(\"=\"))))," \
-    "npSp=v=>v.split(" NP_PATH_SPLIT "),npEq=(n,x)=>/_PATH$/.test(n)?npSp(G(n)).indexOf(x)>=0:G(n)===x," \
+    "npEq=(n,x)=>/_PATH$/.test(n)?G(n).split(\":\").indexOf(x)>=0:G(n)===x," \
     "npHas=f=>(!f.rq||G(npLibs).split(\":\").indexOf(f.rq)>=0)" \
     "&&(f.ev||[]).every(e=>npEq(e.slice(0,e.indexOf(\"=\")),e.slice(e.indexOf(\"=\")+1)))," \
     "npOn=f=>npHas(f)||ours&&G(f.k)===f.on," \
     "npPairs=(fs,v)=>{const m=new Map,gt=k=>m.has(k)?m.get(k):G(k)," \
-    "put=(n,x)=>{const c=npSp(gt(n)).filter(y=>y&&y!==x);v&&c.push(x);m.set(n,c.join(\":\"))};" \
+    "put=(n,x)=>{const c=gt(n).split(\":\").filter(y=>y&&y!==x);v&&c.push(x);m.set(n,c.join(\":\"))};" \
     "fs.forEach(f=>{f.rq&&put(npLibs,f.rq);(f.ev||[]).forEach(e=>{const n=e.slice(0,e.indexOf(\"=\"))," \
     "x=e.slice(e.indexOf(\"=\")+1);/_PATH$/.test(n)?put(n,x):m.set(n,v?x:\"\")});ours&&m.set(f.k,\"\")});" \
     "return[...m]}," \
