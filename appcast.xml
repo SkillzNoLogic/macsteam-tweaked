@@ -4,13 +4,13 @@
     <title>macSteam Tweaked</title>
     <link>https://github.com/SkillzNoLogic/macsteam-tweaked</link>
     <item>
-      <title>macSteam Tweaked 1.2.0</title>
-      <pubDate>Thu, 17 Dec 2026 04:16:21 GMT</pubDate>
-      <sparkle:version>1.2.0</sparkle:version>
-      <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+      <title>macSteam Tweaked 1.2.1</title>
+      <pubDate>Thu, 17 Dec 2026 04:34:04 GMT</pubDate>
+      <sparkle:version>1.2.1</sparkle:version>
+      <sparkle:shortVersionString>1.2.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <description>macSteam-Definitive Store, Fixes, import flows, OnlineFix Manager, CloudRedirect and launch-option integration.</description>
-      <enclosure url="https://github.com/SkillzNoLogic/macsteam-tweaked/releases/download/v1.2.0/macSteam-Tweaked-1.2.0-arm64.zip" length="105434048" type="application/octet-stream" sparkle:edSignature="7HzBKVKE9gSSBcrqLvCaFbnwXHwR5+H6w6/v6MauIGTmk9Sn6GSaVy1lfvzHDLsum6DSGvAWT4r0CdpcuxP+Dg==" />
+      <description>CloudRedirect universal x86_64/arm64 fix for Steam launch, plus macSteam-Definitive Store, Fixes, OnlineFix Manager and launch-option integration.</description>
+      <enclosure url="https://github.com/SkillzNoLogic/macsteam-tweaked/releases/download/v1.2.1/macSteam-Tweaked-1.2.1-arm64.zip" length="107452452" type="application/octet-stream" sparkle:edSignature="SEjax5lJY64co9iGmZXZhdb/Pu+xumGQVPvE9nvUMjiiqDatAuwxNDr7ZFZieDMG1A6vOY9XXccdAkuzaYflBQ==" />
     </item>
   </channel>
 </rss>
