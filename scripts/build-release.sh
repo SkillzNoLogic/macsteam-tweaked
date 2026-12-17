@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${1:-1.1.0}"
+VERSION="${1:-1.1.1}"
 CACHE="$PWD/.cache/upstream"
 mkdir -p "$CACHE" dist
 fetch() {

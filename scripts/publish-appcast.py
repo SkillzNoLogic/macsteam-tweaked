@@ -28,7 +28,7 @@ ET.SubElement(item, 'pubDate').text = formatdate(usegmt=True)
 ET.SubElement(item, '{' + ns + '}version').text = version
 ET.SubElement(item, '{' + ns + '}shortVersionString').text = version
 ET.SubElement(item, '{' + ns + '}minimumSystemVersion').text = '26.0'
-ET.SubElement(item, 'description').text = 'Signed app updates, official CrossOver installer, and Definitive achievement and compatibility fixes.'
+ET.SubElement(item, 'description').text = 'Unified app fixes, NotProton 1.3.1 runtime alignment, and component version checks under Updates.'
 ET.SubElement(item, 'enclosure', {
     'url': 'https://github.com/SkillzNoLogic/macsteam-tweaked/releases/download/' + tag + '/' + archive.name,
     'length': str(archive.stat().st_size), 'type': 'application/octet-stream',
