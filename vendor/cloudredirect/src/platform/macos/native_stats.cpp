@@ -27,12 +27,21 @@ struct State {
 };
 State* state=nullptr;
 template<class T> bool Read(uintptr_t address,T& value){mach_vm_size_t size=0;return address&&mach_vm_read_overwrite(mach_task_self(),address,sizeof(T),(mach_vm_address_t)&value,&size)==KERN_SUCCESS&&size==sizeof(T);}
+uintptr_t FirstArgument(DobbyRegisterContext* context){
+#if defined(__aarch64__) || defined(__arm64__)
+    return context->general.regs.x0;
+#elif defined(__x86_64__)
+    return context->general.regs.rdi;
+#else
+    return 0;
+#endif
+}
 void OnSend(void*,DobbyRegisterContext* context){
     auto* s=state;if(!s||!s->active)return;
     s->observers.fetch_add(1);
     struct Scope {State* s;~Scope(){s->observers.fetch_sub(1);}}scope{s};
     if(!s->active)return;
-    uintptr_t message=context->general.regs.x0,body=0;uint32_t emsg=0;
+    uintptr_t message=FirstArgument(context),body=0;uint32_t emsg=0;
     if(!Read(message+0x28,emsg))return;emsg&=0x7fffffff;
     const bool games=emsg==742||emsg==715||emsg==5410;
     const bool stats=emsg==5466;

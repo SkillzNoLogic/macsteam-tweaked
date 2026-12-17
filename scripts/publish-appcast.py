@@ -28,7 +28,7 @@ ET.SubElement(item, 'pubDate').text = formatdate(usegmt=True)
 ET.SubElement(item, '{' + ns + '}version').text = version
 ET.SubElement(item, '{' + ns + '}shortVersionString').text = version
 ET.SubElement(item, '{' + ns + '}minimumSystemVersion').text = '26.0'
-ET.SubElement(item, 'description').text = 'macSteam-Definitive Store, Fixes, import flows, OnlineFix Manager, CloudRedirect and launch-option integration.'
+ET.SubElement(item, 'description').text = 'CloudRedirect universal x86_64/arm64 fix for Steam launch, plus macSteam-Definitive Store, Fixes, OnlineFix Manager and launch-option integration.'
 ET.SubElement(item, 'enclosure', {
     'url': 'https://github.com/SkillzNoLogic/macsteam-tweaked/releases/download/' + tag + '/' + archive.name,
     'length': str(archive.stat().st_size), 'type': 'application/octet-stream',

@@ -21,12 +21,12 @@ Each component still builds standalone and has its own version, license and READ
 ### Unified app
 
 ```sh
-./scripts/build-release.sh 1.2.0                      # full build: .app, zip and DMG in dist/
+./scripts/build-release.sh 1.2.1                      # full build: .app, zip and DMG in dist/
 swift build --package-path macsteam-ui -c release     # incremental, once the payload is staged
 "dist/macSteam Tweaked.app/Contents/MacOS/MacSteam" --validate-bundle   # what CI checks
 scripts/check-components.sh [--online]                 # NotProton and MacGameFix: one version each, and a pair that works
 scripts/ui-smoke-test.sh [binary or .app]             # opens each macSteam/OnlineFix/NotProton/MacGameFix page in a throwaway home
-python3 scripts/publish-appcast.py 1.2.0 --tag <tag>  # signs the zip, writes appcast.xml
+python3 scripts/publish-appcast.py 1.2.1 --tag <tag>  # signs the zip, writes appcast.xml
 ```
 
 `build-release.sh` needs Xcode with Swift 6.2+, CMake and an authenticated `gh`. It downloads SHA-256-pinned upstream NotProton and MacGameFix releases into `.cache/upstream`, and takes the NotProton runtime payload and the MacGameFix resources from those archives. It also runs `scripts/build-onlinefix.sh` and `scripts/build-cloudredirect.sh` to build and stage OnlineFix, `7zz`, CloudRedirect's runtime/credentials and the Hubcap store script in the app bundle. **Local changes to NotProton's dylib, run scripts or bridge, or to MacGameFix's `fixes/` and `engine/`, therefore do not reach the unified app through this script.** Only the Swift sources of those components, the OnlineFix/CloudRedirect runtimes and `macsteam-main`'s dylib and signatures are built from the tree.

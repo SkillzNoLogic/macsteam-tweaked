@@ -15,7 +15,7 @@ Views use the component implementations in process; all pages are routed through
 
 ## Updates and compatibility fixes
 
-Version 1.2.0 incorporates the missing macSteam-Definitive features: the Hubcap/LuaTools Store, Fixes and import flows, Apps properties, launch-option repair, OnlineFix Manager and CloudRedirect integration, and component update checks. Component versions are shown in Updates and Settings. Sparkle updates use this repository's appcast and an Ed25519 key; updates are checked automatically, with installation presented to the user.
+Version 1.2.1 fixes CloudRedirect to ship universal x86_64/arm64 binaries so Steam launches again on Apple Silicon, and incorporates the missing macSteam-Definitive features: the Hubcap/LuaTools Store, Fixes and import flows, Apps properties, launch-option repair, OnlineFix Manager and CloudRedirect integration, and component update checks. Component versions are shown in Updates and Settings. Sparkle updates use this repository's appcast and an Ed25519 key; updates are checked automatically, with installation presented to the user.
 
 Install CrossOver downloads an official CodeWeavers trial archive, verifies its signature and Gatekeeper assessment, and installs into a chosen folder without overwriting an existing app. Activate normally with CodeWeavers. NotProton setup remains under Status.
 
@@ -26,7 +26,7 @@ Achievements refreshes cached schema lists using Falhoo's Definitive method. Ins
 Install Xcode with Swift 6.2 or later, CMake, Git and authenticated GitHub CLI. Run:
 
 ```sh
-./scripts/build-release.sh 1.2.0
+./scripts/build-release.sh 1.2.1
 ```
 
 This verifies pinned upstream runtime archives, builds the macSteam, OnlineFix and CloudRedirect dylibs and the unified app, signs ad hoc, and creates a drag-to-Applications DMG plus SHA-256 checksum in dist/. Developer ID signing and notarization are not configured.
@@ -41,6 +41,6 @@ The root Package.swift exposes isolated component modules through Integration.sw
 
 ## Publishing updates
 
-The Sparkle signing key is stored in the maintainer's macOS Keychain under account macsteam-tweaked. Never commit or upload the private key. After building, run python3 scripts/publish-appcast.py 1.2.0 --tag v1.2.0.
+The Sparkle signing key is stored in the maintainer's macOS Keychain under account macsteam-tweaked. Never commit or upload the private key. After building, run python3 scripts/publish-appcast.py 1.2.1 --tag v1.2.1.
 
 Publish both the DMG and update ZIP to that tag, then push appcast.xml. The script signs and verifies the archive before writing the feed. Subsequent releases must use the same key and a higher version. Unsigned CI builds are artifacts only, not update-feed publications.

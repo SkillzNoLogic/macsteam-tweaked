@@ -12,7 +12,16 @@ MacProfile::Profile profile;
 void* writer=nullptr;void** responseVtable=nullptr;
 std::atomic<void*> user{nullptr};std::atomic<bool> installed{false};
 std::mutex mutex;std::queue<std::vector<uint8_t>> pending;
-void Capture(void*,DobbyRegisterContext* context){if(installed)user.store((void*)context->general.regs.x0,std::memory_order_release);}
+uintptr_t FirstArgument(DobbyRegisterContext* context){
+#if defined(__aarch64__) || defined(__arm64__)
+    return context->general.regs.x0;
+#elif defined(__x86_64__)
+    return context->general.regs.rdi;
+#else
+    return 0;
+#endif
+}
+void Capture(void*,DobbyRegisterContext* context){if(installed)user.store((void*)FirstArgument(context),std::memory_order_release);}
 }
 bool Resolve(uintptr_t,size_t,ParseFromArrayFn){
     std::string error;if(!MacProfile::Resolve(profile,error))return false;
