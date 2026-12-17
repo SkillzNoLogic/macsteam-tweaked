@@ -21,12 +21,12 @@ Each component still builds standalone and has its own version, license and READ
 ### Unified app
 
 ```sh
-./scripts/build-release.sh 1.2.1                      # full build: .app, zip and DMG in dist/
+./scripts/build-release.sh 1.2.2                      # full build: .app, zip and DMG in dist/
 swift build --package-path macsteam-ui -c release     # incremental, once the payload is staged
 "dist/macSteam Tweaked.app/Contents/MacOS/MacSteam" --validate-bundle   # what CI checks
 scripts/check-components.sh [--online]                 # NotProton and MacGameFix: one version each, and a pair that works
 scripts/ui-smoke-test.sh [binary or .app]             # opens each macSteam/OnlineFix/NotProton/MacGameFix page in a throwaway home
-python3 scripts/publish-appcast.py 1.2.1 --tag <tag>  # signs the zip, writes appcast.xml
+python3 scripts/publish-appcast.py 1.2.2 --tag <tag>  # signs the zip, writes appcast.xml
 ```
 
 `build-release.sh` needs Xcode with Swift 6.2+, CMake and an authenticated `gh`. It downloads SHA-256-pinned upstream NotProton and MacGameFix releases into `.cache/upstream`, and takes the NotProton runtime payload and the MacGameFix resources from those archives. It also runs `scripts/build-onlinefix.sh` and `scripts/build-cloudredirect.sh` to build and stage OnlineFix, `7zz`, CloudRedirect's runtime/credentials and the Hubcap store script in the app bundle. **Local changes to NotProton's dylib, run scripts or bridge, or to MacGameFix's `fixes/` and `engine/`, therefore do not reach the unified app through this script.** Only the Swift sources of those components, the OnlineFix/CloudRedirect runtimes and `macsteam-main`'s dylib and signatures are built from the tree.
@@ -90,6 +90,7 @@ The root `Package.swift` (`MacSteamComponents`) compiles the component app sourc
 - The shell destroys a page's view when another is selected, so state that must outlive it (a running install) belongs in a shared model, not `@State`.
 - Never call `waitUntilExit()` on the main thread: it runs the run loop and SwiftUI re-enters. MacGameFix uses `Process.waitForExit()` (`Core.swift`).
 - NotProton's source must be the same release as the payload `build-release.sh` pins, never its `main`: the app offers what the dylib and run script must support. When updating, change the pins, the source trees and the `MACSTEAM_INTEGRATED` version strings together, then run `scripts/check-components.sh`.
+- Bridgeplay (`Pages/BridgeplayView.swift`) is a NotProton fork that stays a separate app. It deploys its own `notproton.dylib` into Steam under the same name, so only one of the two is active; tell them apart by the string `bridgeplay-proton` in the file. On its first start it moves `~/Library/Application Support/notproton` into `bridgeplay` unless `bridgeplay/.migrated-3.0.0` says `done`, so `BridgeplayFiles.keepApart()` must run before it is opened. It has no plugin host; MacGameFix refuses plugin fixes for games on a `bridgeplay*` tool (`Core.swift`). Its installer rejects any other dylib in Steam's `DYLD_INSERT_LIBRARIES`, so `BridgeplaySteam.clearInjection()` removes that list first (restoring it if a switch fails) and `BridgeplayView` uses that before first setup and switching; Bridgeplay download falls back to its Sparkle-signed appcast when GitHub's API is rate-limited.
 - Language modes differ: MacSteamCore and MacGameFixCore are Swift 5, NotProtonCore is Swift 6, and macsteam-ui defaults to MainActor isolation.
 - `UnifiedLaunch.main` in `MacSteamApp.swift` handles `--validate-bundle`, then offers the arguments to macSteam, NotProton and MacGameFix, before starting the UI. The components relaunch the executable with such flags for background work (`--hubcap-store-bridge`, `--onlinefix-sync`, `--install-cloud-redirect`, `--mgf-agent`, etc.).
 - OnlineFix and CloudRedirect runtime dylibs are built from local sources and installed into Steam by the normal Install flow; `--validate-bundle` checks them and `hubcap-store.js`.

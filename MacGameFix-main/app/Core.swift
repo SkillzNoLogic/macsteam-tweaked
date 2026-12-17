@@ -1218,6 +1218,11 @@ enum Fixer {
             look.rowCan = row == "yes"
             if row.hasPrefix("no: ") { look.rowWhy = String(row.dropFirst(4)) }
         }
+        // Bridgeplay, a NotProton fork, has tools of its own and no plugins.
+        if look.tool?.lowercased().hasPrefix("bridgeplay") == true {
+            look.rowCan = false
+            look.rowWhy = "Steam runs this game with Bridgeplay, which does not load them"
+        }
         guard code == 0, let word else { return look }
         switch word {
         case "installed": look.state = .installed

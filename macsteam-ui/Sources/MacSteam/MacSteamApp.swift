@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
         if UISmokeTest.folder == nil { AppUpdater.shared.start() }
+        BridgeplayFiles.protectAtLaunch()
         NotProtonIntegration.start()
         MacSteamIntegration.start()
         NSApp.setActivationPolicy(.regular)

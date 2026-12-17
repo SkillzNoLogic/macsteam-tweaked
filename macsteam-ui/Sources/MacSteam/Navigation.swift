@@ -8,7 +8,7 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
     case store, fixes, importApps, apps
     case myGames, addGames
     case install, repairSteam, settings, cloudSaves
-    case status, prefixes, prefixBackups, plugins, crossOverInstall, updates, achievements
+    case status, prefixes, prefixBackups, plugins, crossOverInstall, bridgeplay, updates, achievements
     case gameFixes, improvements, recomp, controllers, gameReport, gameFixSettings
 
     var id: Self { self }
@@ -31,6 +31,7 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
 
         case .plugins: "Plugins"
         case .crossOverInstall: "Install CrossOver"
+        case .bridgeplay: "Bridgeplay"
         case .updates: "Updates"
         case .achievements: "Achievements"
         case .gameFixes: "Games"
@@ -60,6 +61,7 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
 
         case .plugins: .purple
         case .crossOverInstall: .orange
+        case .bridgeplay: .teal
         case .updates: .blue
         case .achievements: .yellow
         case .gameFixes: .red
@@ -89,6 +91,7 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
 
         case .plugins: "puzzlepiece.extension"
         case .crossOverInstall: "shippingbox"
+        case .bridgeplay: "gift"
         case .updates: "arrow.down.circle"
         case .achievements: "trophy"
         case .gameFixes: "bandage"
@@ -115,7 +118,7 @@ enum SidebarSection: String, CaseIterable, Identifiable {
         case .library: [.importApps, .apps]
         case .onlineFix: []
         case .macSteam: [.install, .repairSteam, .settings, .achievements, .updates]
-        case .notProton: [.crossOverInstall, .status, .prefixes, .prefixBackups, .plugins]
+        case .notProton: [.crossOverInstall, .bridgeplay, .status, .prefixes, .prefixBackups, .plugins]
         case .macGameFix: [.gameFixes, .improvements, .recomp, .controllers, .gameReport, .gameFixSettings]
         }
     }
@@ -265,6 +268,7 @@ private struct PageRouter: View {
         case .prefixBackups: NotProtonPanel(page: .backups)
         case .plugins: NotProtonPanel(page: .plugins)
         case .crossOverInstall: CrossOverInstallView()
+        case .bridgeplay: BridgeplayView()
         case .updates: UpdateSettingsView()
         case .achievements: MacSteamAchievementsPanel()
         case .gameFixes: MacGameFixPanel(page: .games)

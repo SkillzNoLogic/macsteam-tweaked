@@ -18,6 +18,9 @@ struct CrossOverInstallView: View {
                     Link("Buy or activate", destination: URL(string: "https://www.codeweavers.com/store")!)
                 }
             }
+            Section("Don't own CrossOver?") {
+                Text("Open Bridgeplay in the sidebar. It has a free engine and needs no license.")
+            }
             Section("Next step") {
                 Text("After installation, open CrossOver to finish setup, then use NotProton Status to configure its compatibility tool. Existing installations are preserved.")
                 Button("Open CrossOver") { installer.open() }

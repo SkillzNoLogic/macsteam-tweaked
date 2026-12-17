@@ -6,6 +6,7 @@ This combined application retains component source trees and original license no
 - NotProton 1.3.1: https://github.com/NotProtonNot/NotProton — NotProton-main/LICENSE and component-specific LICENSE files.
 - MacGameFix 2.1.1: https://github.com/MathiasKowoll/MacGameFix — GPL-3.0-or-later, MacGameFix-main/LICENSE.
 - GlassUI, OnlineFix Manager and CloudRedirect support sources: retained from macSteam-Definitive in glass-ui/, onlinefix/ and vendor/cloudredirect/. CloudRedirect is MIT-licensed (vendor/cloudredirect/LICENSE); OnlineFix routing derives from SomeAppOnlineFix (AGPL-3.0).
+- Bridgeplay: https://github.com/raymondchins/Bridgeplay — GPL-3.0. Not included; the Bridgeplay page downloads its official release at the user's request.
 - Sparkle 2.10.0: https://github.com/sparkle-project/Sparkle — its bundled license.
 - Dobby: pinned by macsteam-main/Makefile; fetched at build time, and vendored under vendor/cloudredirect/vendor/dobby/ for CloudRedirect.
 
