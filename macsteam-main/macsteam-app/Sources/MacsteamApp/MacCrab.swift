@@ -3,7 +3,27 @@ import Foundation
 
 enum MacCrab {
 
-    static let supportedVersion = "1788652215"
+    static let supportedVersion = PinnedManifest.version
+
+    /// Builds macSteam can install on: the build the downgrade pins to, the build it shipped
+    /// with, and every build it has a signature profile for. `supportedVersion` stays the one
+    /// a repair or downgrade pins to; the rest are accepted where Steam already is.
+    static var compatibleVersions: Set<String> {
+        var set: Set<String> = [supportedVersion, "1794424036"]
+        let dirs = [
+            Bundle.main.resourceURL?.appendingPathComponent("signatures/macos.arm64"),
+            Paths.signaturesDir.appendingPathComponent("macos.arm64"),
+        ]
+        for dir in dirs {
+            guard let dir,
+                  let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path)
+            else { continue }
+            for name in names where name.hasSuffix(".json") {
+                set.insert((name as NSString).deletingPathExtension)
+            }
+        }
+        return set
+    }
 
     static let localServerURL = "http://localhost:1666"
 
@@ -21,15 +41,16 @@ enum MacCrab {
             return .steamMissing
         }
         guard let version = detectedVersion() else { return .unknown }
-        return version == supportedVersion ? .supported : .unsupported(version)
+        return compatibleVersions.contains(version) ? .supported : .unsupported(version)
     }
 
     static func detectedVersion() -> String? {
         let fm = FileManager.default
+        // Steam prefers the signed variants over the plain manifest, so they say what is really installed.
         let names = [
-            "steam_client_osx.manifest",
             "steam_client_signed-2_osx.manifest",
             "steam_client_signed_osx.manifest",
+            "steam_client_osx.manifest",
         ]
         for name in names {
             let url = Paths.packageDir.appendingPathComponent(name)
@@ -96,6 +117,9 @@ enum MacCrab {
         ]
         // Exit code unreliable (-exitsteam gives 254); manifest version is the real signal.
         let result = runOuter(args)
+        // The updater relaunches the client when it finishes; a running client then
+        // updates itself to the newest build. Never leave it running.
+        killSteam()
 
         progress?("Verifying build")
         guard let version = detectedVersion() else {
@@ -109,6 +133,7 @@ enum MacCrab {
                                 + "supported \(supportedVersion).")
         }
 
+        killSteam()
         progress?("Done")
     }
 

@@ -405,6 +405,3 @@ struct HoverLift: ViewModifier {
     }
 }
 
-extension View {
-    func hoverLift() -> some View { modifier(HoverLift()) }
-}

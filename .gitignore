@@ -7,6 +7,9 @@
 **/out/
 **/build/
 **/vendor/dobby/
+!vendor/cloudredirect/vendor/dobby/
+!vendor/cloudredirect/vendor/dobby/**
+vendor/cloudredirect/build-macos/
 **/DerivedData/
 **/xcuserdata/
 *.xcuserstate

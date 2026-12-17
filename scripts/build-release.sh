@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${1:-1.1.1}"
+VERSION="${1:-1.2.0}"
 CACHE="$PWD/.cache/upstream"
 mkdir -p "$CACHE" dist
 fetch() {
@@ -32,16 +32,22 @@ cp macsteam-main/out/macsteam.dylib "$APP/Contents/Resources/"
 printf '0.9.0-tweaked' > "$APP/Contents/Resources/macsteam.dylib.version"
 ditto macsteam-main/signatures "$APP/Contents/Resources/signatures"
 cp macsteam-main/macsteam-app/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# OnlineFix Manager's resources (injected dylib, 7-Zip, Steam profiles, Photon chain).
+./scripts/build-onlinefix.sh "$APP"
+# CloudRedirect's native runtime (cloud_redirect.dylib, CLI and credential helpers).
+./scripts/build-cloudredirect.sh "$APP"
 mkdir -p "$APP/Contents/Resources/Licenses"
 cp macsteam-main/LICENSE "$APP/Contents/Resources/Licenses/macsteam.txt"
 cp NotProton-main/LICENSE "$APP/Contents/Resources/Licenses/NotProton.txt"
 cp MacGameFix-main/LICENSE "$APP/Contents/Resources/Licenses/MacGameFix.txt"
 cp CONTRIBUTORS.md THIRD_PARTY.md "$APP/Contents/Resources/"
-python3 - "$APP" "$VERSION" <<'PY'
+NP_VERSION="$(awk '$1 == "fetch" && $2 == "NotProtonNot/NotProton" { sub(/^v/, "", $3); print $3 }' scripts/build-release.sh)"
+MGF_VERSION="$(awk '$1 == "fetch" && $2 == "MathiasKowoll/MacGameFix" { sub(/^v/, "", $3); print $3 }' scripts/build-release.sh)"
+python3 - "$APP" "$VERSION" "$NP_VERSION" "$MGF_VERSION" <<'PY'
 import plistlib,sys
 from pathlib import Path
-app,version=sys.argv[1:]
-info=dict(CFBundleName='macSteam Tweaked',CFBundleDisplayName='macSteam Tweaked',CFBundleIdentifier='io.github.skillznologic.macsteam-tweaked',CFBundleExecutable='MacSteam',CFBundlePackageType='APPL',CFBundleShortVersionString=version,CFBundleVersion=version,LSMinimumSystemVersion='26.0',CFBundleIconFile='AppIcon',NSPrincipalClass='NSApplication',NSHighResolutionCapable=True,NSHumanReadableCopyright='Fork by Falhoo and SkillzNoLogic; upstream authors credited in THIRD_PARTY.md')
+app,version,np_version,mgf_version=sys.argv[1:]
+info=dict(CFBundleName='macSteam Tweaked',CFBundleDisplayName='macSteam Tweaked',CFBundleIdentifier='io.github.skillznologic.macsteam-tweaked',CFBundleExecutable='MacSteam',CFBundlePackageType='APPL',CFBundleShortVersionString=version,CFBundleVersion=version,LSMinimumSystemVersion='26.0',CFBundleIconFile='AppIcon',NSPrincipalClass='NSApplication',NSHighResolutionCapable=True,NSHumanReadableCopyright='Fork by Falhoo and SkillzNoLogic; upstream authors credited in THIRD_PARTY.md',NotProtonVersion=np_version,MacGameFixVersion=mgf_version)
 info.update(SUFeedURL='https://raw.githubusercontent.com/SkillzNoLogic/macsteam-tweaked/main/appcast.xml', SUPublicEDKey='QFrz70cSIHOQ8GKqmgkgK/q1OmimkIrxzuQBdUiOidI=', SUEnableAutomaticChecks=True, SUAutomaticallyUpdate=False)
 with open(Path(app)/'Contents/Info.plist','wb') as f: plistlib.dump(info,f)
 PY

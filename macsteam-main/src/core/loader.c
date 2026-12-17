@@ -358,6 +358,40 @@ static void *loader_worker(void *unused) {
     return NULL;
 }
 
+// The config app registers its actual executable location, so relocated installs
+// work too. Run its bridge without an application window or injected environment.
+static void start_hubcap_bridge(void) {
+    const char *home = sx_resolve_home();
+    if (!home) return;
+    char path[1024], executable[4096] = {0};
+    sx_macsteam_support_path(path, sizeof(path), home, "hubcap-bridge.path");
+    FILE *file = fopen(path, "r");
+    if (!file) return;
+    size_t len = fread(executable, 1, sizeof(executable) - 1, file);
+    fclose(file);
+    if (!len || executable[0] != '/' || access(executable, X_OK) != 0) return;
+    // steamui checks the marker in the unbundled client working directory.
+    snprintf(path, sizeof(path), "%s/Library/Application Support/Steam/Steam.AppBundle/Steam/Contents/MacOS/.cef-enable-remote-debugging", home);
+    int fd = open(path, O_WRONLY | O_CREAT, 0600);
+    if (fd >= 0) close(fd);
+    extern char **environ;
+    size_t count = 0;
+    while (environ[count]) count++;
+    char **env = calloc(count + 1, sizeof(char *));
+    if (!env) return;
+    size_t n = 0;
+    for (size_t i = 0; i < count; i++) {
+        if (strncmp(environ[i], "DYLD_INSERT_LIBRARIES=", sizeof("DYLD_INSERT_LIBRARIES=") - 1) == 0 ||
+            strncmp(environ[i], "STEAM_APP_BUNDLE_PATH=", sizeof("STEAM_APP_BUNDLE_PATH=") - 1) == 0) continue;
+        env[n++] = environ[i];
+    }
+    char *args[] = {executable, "--hubcap-store-bridge", NULL};
+    pid_t pid;
+    int rc = posix_spawn(&pid, executable, NULL, NULL, args, env);
+    free(env);
+    if (rc != 0) SX_WARN("[hubcap] could not start Store bridge: %s", strerror(rc));
+}
+
 __attribute__((constructor))
 static void sx_init(void) {
     sx_log_init();
@@ -372,6 +406,7 @@ static void sx_init(void) {
         }
     }
 
+    start_hubcap_bridge();
     // sp.js patch order matters. The Cloud error patcher keys its recovery copy by the hash of
     // the file it leaves behind, so anything that edits sp.js after it orphans that copy and the
     // next launch tries to patch an already-patched bundle. The achievements and shared-library

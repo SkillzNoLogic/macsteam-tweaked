@@ -9,18 +9,22 @@ import Foundation
 import Darwin
 
 enum AchievCache {
+    nonisolated(unsafe) private static let handle: UnsafeMutableRawPointer? = dlopen(
+        Paths.steamAppInjectedDylib.path, RTLD_LAZY | RTLD_LOCAL)
+
     private typealias Sync = @convention(c) (Int32) -> Int32
+
+    private static let sync: Sync? = {
+        guard let handle, let symbol = dlsym(handle, "sx_achiev_cache_sync_app") else { return nil }
+        return unsafeBitCast(symbol, to: Sync.self)
+    }()
 
     /// Writes the app's achievement list into Steam's library cache now.
     /// Returns false when the dylib is not installed or has no schema for the
     /// game yet, which is the caller's cue to wait for one.
     @discardableResult
     static func syncNow(appID: Int) -> Bool {
-        guard appID > 0, appID <= Int32.max,
-              let handle = dlopen(Paths.steamAppInjectedDylib.path, RTLD_LAZY | RTLD_LOCAL),
-              let symbol = dlsym(handle, "sx_achiev_cache_sync_app") else { return false }
-        // Keep the handle alive: the dylib owns background state.
-        let sync = unsafeBitCast(symbol, to: Sync.self)
+        guard appID > 0, appID <= Int32.max, let sync else { return false }
         return sync(Int32(appID)) != 0
     }
 

@@ -1,122 +1,58 @@
-// Main split view controller
+// Main window content: the Liquid Glass shell (UI/GlassShell.swift) hosting macSteam's pages.
 import AppKit
+import SwiftUI
+import NotProtonCore
+import OnlineFixApp
+import MacGameFixCore
 
-final class MainViewController: NSSplitViewController {
+final class MainViewController: NSHostingController<GlassShell> {
     let store: ConfigStore
-
-    private var sidebarVC: SidebarViewController!
-    private var detailContainerVC: NSViewController!
-    private var importVC: ImportViewController!
-    private var configVC: ConfigViewController!
-    private var installVC: InstallViewController!
-    private var repairVC: RepairViewController!
-
-    private let titleLabel: NSTextField = {
-        let field = NSTextField(labelWithString: "")
-        field.font = .systemFont(ofSize: NSFont.systemFontSize(for: .regular), weight: .semibold)
-        field.textColor = .labelColor
-        field.alignment = .natural
-        return field
-    }()
-
-    enum Item: Equatable {
-        case install
-        case repair
-        case importZip
-        case config(ConfigViewController.Section)
-    }
-
-    private var activeItem: Item?
+    let model: ShellModel
+    private var pages: PageControllers { model.pages }
 
     init(store: ConfigStore) {
         self.store = store
-        super.init(nibName: nil, bundle: nil)
+        let model = ShellModel(pages: PageControllers(store: store))
+        self.model = model
+        super.init(rootView: GlassShell(model: model))
+        // Let the SwiftUI shell own the window's title and toolbar.
+        sceneBridgingOptions = [.title, .toolbars]
+        sizingOptions = []
     }
-    required init?(coder: NSCoder) { fatalError() }
 
-    override func loadView() {
-        importVC = ImportViewController(store: store, onConfigChanged: { [weak self] in
-            self?.configVC.reloadFromStore()
-        })
-        configVC = ConfigViewController(store: store)
-        installVC = InstallViewController()
-        repairVC = RepairViewController()
+    @MainActor required dynamic init?(coder: NSCoder) { fatalError() }
 
-        detailContainerVC = NSViewController()
-        detailContainerVC.view = NSView()
-        detailContainerVC.addChild(installVC)
-        detailContainerVC.addChild(repairVC)
-        detailContainerVC.addChild(importVC)
-        detailContainerVC.addChild(configVC)
-
-        sidebarVC = SidebarViewController(onSelect: { [weak self] item in
-            self?.show(item)
-        })
-
-        let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebarVC)
-        sidebarItem.minimumThickness = 180
-        sidebarItem.maximumThickness = 240
-        sidebarItem.canCollapse = false
-
-        let detailItem = NSSplitViewItem(viewController: detailContainerVC)
-        detailItem.minimumThickness = 420
-
-        addSplitViewItem(sidebarItem)
-        addSplitViewItem(detailItem)
-
-        super.loadView()
+    override func viewWillAppear() {
+        super.viewWillAppear()
+        NSApp.appearance = AppAppearance.stored.nsAppearance
     }
 
     override func viewDidAppear() {
         super.viewDidAppear()
         view.window?.delegate = self
-        sidebarVC.selectDefault()
     }
 
-    // MARK: - Detail routing
-
-    private func show(_ item: Item) {
-        activeItem = item
-        let child: NSViewController
-        let title: String
-        switch item {
-        case .install:
-            child = installVC
-            title = "Install"
-        case .repair:
-            child = repairVC
-            title = "Repair Steam"
-        case .importZip:
-            child = importVC
-            title = "Import Apps"
-        case .config(let section):
-            configVC.select(section: section)
-            child = configVC
-            title = section.title
-        }
-        titleLabel.stringValue = title
-        swapDetail(to: child.view)
+    /// Show the Fixes pane for one game. The Steam store page hands a game over this way.
+    func openFixes(appID: Int) {
+        pages.gamesModel.show(.fixes)
+        model.select(.apps)
+        pages.fixesModel.focus(appID: appID)
     }
 
-    private func swapDetail(to newView: NSView) {
-        let host = detailContainerVC.view
-        guard newView.superview !== host else { return }
-        host.subviews.forEach { $0.removeFromSuperview() }
-        newView.translatesAutoresizingMaskIntoConstraints = false
-        host.addSubview(newView)
-        NSLayoutConstraint.activate([
-            newView.topAnchor.constraint(equalTo: host.topAnchor),
-            newView.leadingAnchor.constraint(equalTo: host.leadingAnchor),
-            newView.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            newView.bottomAnchor.constraint(equalTo: host.bottomAnchor),
-        ])
+    /// Show a game's settings on the merged OnlineFix page. The Apps pane's
+    /// OnlineFix dialog hands the game over this way.
+    func openOnlineFix(appID: Int) {
+        pages.gamesModel.show(.onlineFix)
+        model.select(.apps)
+        OnlineFixEmbed.openPatch(appID: appID)
     }
 
-    // MARK: - Menu / toolbar actions (routed via first responder / nil target)
+    // MARK: - Menu actions (routed via first responder / nil target)
 
     @objc func importZip() {
-        sidebarVC.select(.importZip)
-        importVC.pickZip()
+        pages.gamesModel.show(.add)
+        model.select(.apps)
+        pages.importModel.pickZip()
     }
 }
 
@@ -124,31 +60,116 @@ final class MainViewController: NSSplitViewController {
 
 extension MainViewController: NSWindowDelegate {
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
-        activeItem == .importZip ? importVC.reviewUndoManager : nil
+        model.selection == .importApps ? pages.importModel.reviewUndoManager : nil
     }
 }
 
-// MARK: - Toolbar
+// MARK: - Pages
 
-extension MainViewController: NSToolbarDelegate {
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.sidebarTrackingSeparator, .sectionTitle]
+/// Every page's model, created once and reused. macSteam's own pages live in UI/Pages;
+/// NotProton's and OnlineFix's pages come from their packages' Embed APIs.
+@MainActor
+final class PageControllers {
+    let storeModel: StoreModel
+    let fixesModel: FixesModel
+    let importModel: ImportModel
+    let appsModel: AppsModel
+    let gamesModel: GamesModel
+    let installModel = InstallModel()
+    let repairModel = RepairModel()
+    let settingsModel: SettingsModel
+    let cloudSavesModel = CloudSavesModel()
+
+    init(store: ConfigStore) {
+        let appsModel = AppsModel(store: store)
+        let settingsModel = SettingsModel(store: store)
+        self.appsModel = appsModel
+        self.gamesModel = GamesModel(store: store)
+        self.settingsModel = settingsModel
+
+        // Pages that show config.yaml re-read it when another page changes it.
+        let reloadConfig: @MainActor () -> Void = {
+            appsModel.reloadFromStore()
+            settingsModel.reload()
+        }
+
+        var storeRef: StoreModel?
+        var fixesRef: FixesModel?
+        importModel = ImportModel(store: store, onConfigChanged: reloadConfig)
+        let storeModel = StoreModel(store: store, onConfigChanged: {
+            reloadConfig()
+            storeRef?.reloadFromStore()
+        })
+        let fixesModel = FixesModel(store: store, onConfigChanged: {
+            reloadConfig()
+            fixesRef?.refreshAfterInstall()
+        })
+        self.storeModel = storeModel
+        self.fixesModel = fixesModel
+        storeRef = storeModel
+        fixesRef = fixesModel
     }
 
-    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        toolbarDefaultItemIdentifiers(toolbar)
+    func content(for page: Page) -> PageContent {
+        switch page {
+        case .store: .native(AnyView(StorePage(model: storeModel)))
+        case .importApps: .native(AnyView(ImportPage(model: importModel)))
+        // The older sidebar entries all land on the one Games page now, Fixes too.
+        case .apps, .myGames, .addGames, .fixes:
+            .native(AnyView(GamesPage(model: gamesModel, apps: appsModel,
+                                      imports: importModel, fixes: fixesModel)))
+        case .install: .native(AnyView(InstallPage(model: installModel)))
+        case .repairSteam: .native(AnyView(RepairPage(model: repairModel)))
+        case .settings: .native(AnyView(SettingsPage(model: settingsModel)))
+        case .cloudSaves: .native(AnyView(CloudSavesPage(model: cloudSavesModel)))
+        case .status: .native(NotProtonEmbed.view(for: .status))
+        case .prefixes: .native(NotProtonEmbed.view(for: .prefixes))
+        case .prefixBackups: .native(NotProtonEmbed.view(for: .backups))
+        case .gameFixes: .native(Self.macGameFix(.games))
+        case .improvements: .native(Self.macGameFix(.improvements))
+        case .recomp: .native(Self.macGameFix(.recomp))
+        case .gameFeel: .native(Self.macGameFix(.gameFeel))
+        }
     }
 
-    func toolbar(_ toolbar: NSToolbar,
-                 itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
-                 willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
-        guard itemIdentifier == .sectionTitle else { return nil }
-        let item = NSToolbarItem(itemIdentifier: .sectionTitle)
-        item.view = titleLabel
-        return item
+    /// MacGameFix's pages say how tall they are from what they list, and a list of
+    /// every fix is taller than the window: in the shell's split view that grew the
+    /// whole page past the top of the window and left a blank pane. Given the
+    /// window's own size, their lists scroll inside it as they do in their window.
+    private static func macGameFix(_ screen: MacGameFixEmbed.Screen) -> AnyView {
+        AnyView(
+            VStack(spacing: 0) {
+                // The page takes what is left of the window; its own list scrolls
+                // inside that, as it does in MacGameFix's window.
+                GeometryReader { size in
+                    MacGameFixEmbed.pageView(for: screen)
+                        .frame(width: size.size.width, height: size.size.height,
+                               alignment: .topLeading)
+                }
+                MacGameFixEmbed.statusView()
+            }
+        )
     }
-}
 
-private extension NSToolbarItem.Identifier {
-    static let sectionTitle = NSToolbarItem.Identifier("sectionTitle")
+    /// Bookkeeping the old sidebar did when the selection moved.
+    func willShow(_ page: Page, leaving previous: Page?) {
+        if page == .apps || page == .myGames || page == .addGames || page == .fixes {
+            gamesModel.appearing()
+        }
+        if let previous, let left = Self.notProtonScreen(previous), previous != page {
+            NotProtonEmbed.didLeave(left)
+        }
+        if page == .myGames || page == .addGames {
+            OnlineFixEmbed.refresh()
+        }
+    }
+
+    private static func notProtonScreen(_ page: Page) -> NotProtonEmbed.Screen? {
+        switch page {
+        case .status: .status
+        case .prefixes: .prefixes
+        case .prefixBackups: .backups
+        default: nil
+        }
+    }
 }

@@ -250,16 +250,16 @@ private struct PageRouter: View {
 
     var body: some View {
         switch page {
-        case .store: StoreView()
-        case .fixes: MacGameFixPanel(page: .games)
+        case .store: MacSteamPanel(page: .store)
+        case .fixes: MacSteamPanel(page: .fixes)
         case .importApps: MacSteamPanel(page: .importApps)
         case .apps: MacSteamPanel(page: .apps)
-        case .myGames: MyGamesView()
-        case .addGames: AddGamesView()
+        case .myGames: MacSteamPanel(page: .myGames)
+        case .addGames: MacSteamPanel(page: .addGames)
         case .install: MacSteamPanel(page: .install)
         case .repairSteam: MacSteamPanel(page: .repair)
         case .settings: MacSteamPanel(page: .settings)
-        case .cloudSaves: CloudSavesView()
+        case .cloudSaves: MacSteamPanel(page: .cloudSaves)
         case .status: NotProtonPanel(page: .status)
         case .prefixes: NotProtonPanel(page: .prefixes)
         case .prefixBackups: NotProtonPanel(page: .backups)

@@ -1,8 +1,10 @@
 import AppKit
+import NotProtonCore
+import OnlineFixApp
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let appName = "macSteam Config"
+    private let appName = "macSteam"
     let store = ConfigStore()
     private let updaterManager = UpdaterManager.shared
     var window: NSWindow!
@@ -12,36 +14,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if enforceSingleInstance() { return }
 
         store.load()
+        installOnlineFixRouting()
+        HubcapStoreBridge.registerExecutable()
         updaterManager.start()
+        // NotProton will not install while CrossOver looks unactivated, and the
+        // activation is a file: put it back if something took it away.
+        Task { await CrossOverCrack.activateIfNeeded() }
+        NotProtonEmbed.start()
+        // A Steam client update installs a fresh bundle with neither macSteam's dylib
+        // nor the injection list, so the app looks installed while nothing is loaded
+        // and every game starts without the fixes. Put the install back before the
+        // window appears; Steam is only restarted if it was closed already.
+        Task {
+            if !SteamInstaller.repairIfReplaced(),
+               case .notInstalled = SteamInstaller.status(),
+               SteamInstaller.deployedDylibVersion() != nil {
+                // Steam replaced itself and macOS would not let us write. The alert
+                // names the switch that unblocks it.
+                presentAppManagementAlert()
+            }
+        }
+        // Steam keeps its own generated copy of NotProton's runner. An older tool
+        // splits a game path with spaces, so repair it on every start.
+        _ = CompatibilityRunner.ensure()
+        // Wine's lsteamclient looks for the client's bridge beside the support
+        // folder; a Steam update or a fresh Steam install leaves it missing, and a
+        // game that loads the client API then dies before its first frame.
+        _ = SteamInstaller.ensureClientBridge()
+
+        // A game that went back to a native launch keeps NotProton's Windows-only
+        // launch options, and Steam's macOS client cannot run them: the game stops
+        // with "OS error 260" and no other sign of why. They are cleared here, at
+        // the one moment Steam is not holding its own copy of them.
+        Task { await LaunchOptionsRepair.run() }
 
         buildMenu()
+        observeFixesHandoff()
+        observeOnlineFixHandoff()
 
         mainVC = MainViewController(store: store)
+        // The SwiftUI shell (MainViewController) owns the title and toolbar, and draws
+        // the frosted background under the full-size title bar.
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 820, height: 560),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            contentRect: NSRect(x: 0, y: 0, width: 1120, height: 760),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
         window.title = appName
-        window.titleVisibility = .hidden
         window.tabbingMode = .disallowed
+        window.toolbarStyle = .unified
+        window.titlebarAppearsTransparent = true
         window.contentViewController = mainVC
 
         window.isRestorable = false
-        window.contentMinSize = NSSize(width: 720, height: 480)
+        // Big enough that the sidebar and every page always fit.
+        window.contentMinSize = NSSize(width: 900, height: 640)
 
         window.autorecalculatesKeyViewLoop = true
         window.identifier = NSUserInterfaceItemIdentifier("MacsteamMainWindow")
 
-        let toolbar = NSToolbar(identifier: "MacsteamMainToolbar")
-        toolbar.delegate = mainVC
-        toolbar.displayMode = .iconOnly
-        toolbar.allowsUserCustomization = false
-        window.toolbar = toolbar
-        window.toolbarStyle = .unified
-
-        window.setFrameAutosaveName("MacsteamMainWindow.v2")
+        window.setFrameAutosaveName("MacsteamMainWindow.glass")
         if !window.setFrameUsingName(window.frameAutosaveName) {
-            window.setContentSize(NSSize(width: 820, height: 560))
+            window.setContentSize(NSSize(width: 1120, height: 760))
             window.center()
         }
 
@@ -50,6 +83,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        consumeFixesRequest()
+    }
+
+    /// The Steam store page cannot install a fix (it runs in a windowless helper), so it
+    /// leaves a request for the game here; see FixesHandoff.
+    private func observeFixesHandoff() {
+        DistributedNotificationCenter.default.addObserver(
+            forName: FixesHandoff.notification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.consumeFixesRequest() }
+        }
+    }
+
+    /// The OnlineFix Manager owns the routing macSteam's dylib applies at a game's
+    /// launch: its list and toggles are copied into config.yaml whenever they change.
+    private func installOnlineFixRouting() {
+        OnlineFixRouting.didChange = { [weak self] entries in
+            guard let self else { return }
+            var probe = self.store.config
+            guard OnlineFixRoutingBridge.merge(entries, into: &probe) else { return }
+            try? self.store.mutate { cfg in
+                _ = OnlineFixRoutingBridge.merge(entries, into: &cfg)
+            }
+        }
+        OnlineFixLaunchBridge.writer = { appID, assignments in
+            await OnlineFixLaunchOptions.apply(appID: appID, assignments: assignments)
+        }
+        OnlineFixLaunchBridge.ensurer = { appID, assignments in
+            await OnlineFixLaunchOptions.ensure(appID: appID, assignments: assignments)
+        }
+        OnlineFixLaunchBridge.clearer = { appID, assignments in
+            await OnlineFixLaunchOptions.clear(appID: appID, assignments: assignments)
+        }
+        NSLog("OnlineFixLaunch bridge writer=%d", OnlineFixLaunchBridge.writer == nil ? 0 : 1)
+        OnlineFixEmbed.pushRouting()
+    }
+
+    /// The Apps pane's OnlineFix item opens the merged OnlineFix Manager page;
+    /// see OnlineFixHandoff.
+    private func observeOnlineFixHandoff() {
+        NotificationCenter.default.addObserver(
+            forName: OnlineFixHandoff.notification, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let appID = note.userInfo?[OnlineFixHandoff.appIDKey] as? Int else { return }
+            Task { @MainActor in self?.mainVC?.openOnlineFix(appID: appID) }
+        }
+    }
+
+    private func consumeFixesRequest() {
+        guard let appID = FixesHandoff.takeRequest() else { return }
+        // After this run-loop turn, so a window that is still being shown does not then
+        // fall back to the default pane.
+        DispatchQueue.main.async { [weak self] in
+            self?.mainVC?.openFixes(appID: appID)
+        }
+    }
+
     @objc private func checkForUpdatesMenu() {
         updaterManager.checkForUpdates()
     }
@@ -57,7 +148,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func enforceSingleInstance() -> Bool {
         guard let me = Bundle.main.bundleIdentifier else { return false }
         let others = NSWorkspace.shared.runningApplications.filter {
-            $0.bundleIdentifier == me && $0.processIdentifier != getpid()
+            $0.bundleIdentifier == me && $0.processIdentifier != getpid() &&
+                $0.activationPolicy == .regular
         }
         guard let existing = others.first else { return false }
         existing.activate(options: [.activateAllWindows])

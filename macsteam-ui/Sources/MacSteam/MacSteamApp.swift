@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import NotProtonCore
+import MacSteamCore
 import MacGameFixCore
 
 struct MacSteamApp: App {
@@ -34,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         if UISmokeTest.folder == nil { AppUpdater.shared.start() }
         NotProtonIntegration.start()
+        MacSteamIntegration.start()
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         UISmokeTest.startIfAsked()
@@ -47,10 +49,15 @@ enum UnifiedLaunch {
             do {
                 try NotProtonIntegration.validateResources()
                 let resources = Bundle.main.resourceURL!
-                for name in ["macsteam.dylib", "signatures", "games.json", "modules.json", "plugins.json", "fans"] {
+                for name in ["macsteam.dylib", "onlinefix.dylib", "7zz", "signatures", "games.json", "modules.json", "plugins.json", "fans", "runtime/cloud_redirect.dylib", "runtime/cloud_redirect_credentials"] {
                     guard FileManager.default.fileExists(atPath: resources.appendingPathComponent(name).path) else {
                         throw NSError(domain: "BundleValidation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Missing resource: " + name])
                     }
+                }
+                let macSteamBundle = Bundle.main.url(forResource: "MacSteamComponents_MacSteamCore", withExtension: "bundle")
+                guard let hubcap = macSteamBundle?.appendingPathComponent("Contents/Resources/hubcap-store.js"),
+                      FileManager.default.fileExists(atPath: hubcap.path) else {
+                    throw NSError(domain: "BundleValidation", code: 1, userInfo: [NSLocalizedDescriptionKey: "Missing resource: hubcap-store.js"])
                 }
                 print("Unified bundle resources validated")
             } catch {
@@ -60,6 +67,7 @@ enum UnifiedLaunch {
             return
         }
         if NotProtonIntegration.handleCommand() { return }
+        if MacSteamIntegration.handleCommand() { return }
         if MacGameFixIntegration.handleCommand() { return }
         MacSteamApp.main()
     }
